@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { chain } from '../chain';
 import type { Support, TxRef } from '../chain/types';
@@ -32,9 +32,33 @@ export default function ProposalDetail() {
   const [busy, setBusy] = useState<Support | 'queue' | 'execute' | null>(null);
   const [flash, setFlash] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [justVoted, setJustVoted] = useState(false);
+  /**
+   * The tally as it must read once this browser's vote is counted. A read made right after
+   * the transaction confirms can still return the ledger before it, and the page must not
+   * say "your vote was recorded" next to a tally without that vote.
+   */
+  const [counted, setCounted] = useState<{ for: number; against: number; abstain: number } | null>(null);
+  useEffect(() => {
+    setJustVoted(false);
+    setCounted(null);
+    setFlash(null);
+  }, [governor, id]);
 
   const data = base.data;
-  const p = proposal.data;
+  const read = proposal.data;
+  // Votes only ever go up, so the larger of "what the node says" and "what we know was
+  // confirmed" is right, whichever arrives first.
+  const p =
+    read && counted
+      ? {
+          ...read,
+          votes: {
+            for: Math.max(read.votes.for, counted.for),
+            against: Math.max(read.votes.against, counted.against),
+            abstain: Math.max(read.votes.abstain, counted.abstain),
+          },
+        }
+      : read;
 
   const act = async (what: Support | 'queue' | 'execute', run: () => Promise<TxRef>, done?: string) => {
     setBusy(what);
@@ -42,8 +66,23 @@ export default function ProposalDetail() {
     try {
       const tx = await run();
       recordTx(governor, tx, `${what === 'queue' || what === 'execute' ? what : 'vote'}:${id}`);
+      if (what !== 'queue' && what !== 'execute') {
+        // `p` is the tally this person saw when pressing the button, so it lacks their
+        // vote. A fresh read may already include it, and other people's too. It is read
+        // before anything on screen says "voted", so the message and the tally change together.
+        const seen = p?.votes;
+        const fresh = (await chain.getProposal(governor, id).catch(() => undefined))?.votes ?? seen;
+        if (seen && fresh) {
+          setCounted({
+            for: Math.max(fresh.for, seen.for),
+            against: Math.max(fresh.against, seen.against),
+            abstain: Math.max(fresh.abstain, seen.abstain),
+            [what]: Math.max(fresh[what], seen[what] + 1),
+          });
+        }
+        setJustVoted(true);
+      }
       if (done) setFlash({ kind: 'ok', text: done });
-      if (what !== 'queue' && what !== 'execute') setJustVoted(true);
       proposal.reload();
       base.reload();
       voted.reload();

@@ -42,6 +42,8 @@ async function signIn(page: Page, name: string, signer: 'passkey' | 'demo') {
 async function voteAndFinish(page: Page, others: (() => Promise<void>)[] = []) {
   await page.getByTestId('vote-for').click();
   await expect(page.getByText('Ya votaste en esta propuesta.')).toBeVisible(NETWORK);
+  // Read once, with no waiting: the tally must already count the vote the page confirms.
+  expect(await page.locator('.tally-for .tally-n').innerText()).toBe('1');
   for (const other of others) await other();
   // Voting closes after a minute; then anyone starts the waiting period.
   await page.getByTestId('queue').click({ timeout: 150_000 });
@@ -139,7 +141,7 @@ test('create, fund, invite, vote, wait, pay', async ({ browser }) => {
       await second.page.goto(proposalUrl);
       await second.page.getByTestId('vote-for').click(NETWORK);
       await expect(second.page.getByText('Ya votaste en esta propuesta.')).toBeVisible(NETWORK);
-      await expect(second.page.locator('.tally-for .tally-n')).toHaveText('2', NETWORK);
+      expect(await second.page.locator('.tally-for .tally-n').innerText()).toBe('2');
     },
   ]);
   await expect(page.getByTestId('stage')).toContainText('Pagada');
