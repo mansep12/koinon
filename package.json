@@ -1,11 +1,18 @@
 {
   "name": "assembly-monorepo",
   "private": true,
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "packageManager": "pnpm@12.25.1",
   "scripts": {
     "demo": "pnpm --filter ./scripts run demo",
-    "test:contracts": "cargo test --manifest-path contracts/Cargo.toml",
-    "test": "pnpm run test:contracts && pnpm -r --if-present run test"
+    "test:contracts": "cd contracts && cargo test",
+    "test:ts": "pnpm -r --if-present run test",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm run test:contracts && pnpm run test:ts",
+    "dev:sponsor": "pnpm --filter sponsor dev",
+    "dev:app": "pnpm --filter app dev",
+    "dev:app:testnet": "VITE_CHAIN=testnet pnpm --filter app dev"
   }
 }
