@@ -1,0 +1,19 @@
+Fonts in this folder
+
+Both typefaces are distributed under the SIL Open Font License, Version 1.1. The full
+licence text for each is in this folder. The files here are the Latin and Latin Extended
+subsets in WOFF2 format; this project did not alter the designs.
+
+Atkinson Hyperlegible Next
+  Files:     atkinson-hyperlegible-next-latin.woff2
+             atkinson-hyperlegible-next-latin-ext.woff2
+  Copyright: 2020-2024 The Atkinson Hyperlegible Next Project Authors
+             (https://github.com/googlefonts/atkinson-hyperlegible-next)
+  Licence:   OFL-AtkinsonHyperlegibleNext.txt
+
+Lilita One
+  Files:     lilita-one-400-latin.woff2
+             lilita-one-400-latin-ext.woff2
+  Copyright: (c) 2011 Juan Montoreano (juan@remolacha.biz),
+             with Reserved Font Name Lilita
+  Licence:   OFL-LilitaOne.txt
