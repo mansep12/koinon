@@ -1,0 +1,25 @@
+# private research, never published
+investigacion/
+
+# secrets and local keys
+.env
+.env.*
+!.env.example
+.stellar/
+*.secret
+identity/
+
+# build output
+node_modules/
+target/
+dist/
+.next/
+.turbo/
+*.wasm
+!deployments/**/*.wasm
+demo-output/*
+!demo-output/.gitkeep
+*.log
+.DS_Store
+*.sqlite
+*.db
