@@ -3,3 +3,8 @@ packages:
   - sponsor
   - scripts
   - packages/*
+
+# esbuild ships a post-install script; pnpm refuses to finish until it is
+# explicitly allowed or denied.
+allowBuilds:
+  esbuild: true
