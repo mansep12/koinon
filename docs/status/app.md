@@ -1,6 +1,6 @@
 # Status: app and sponsor
 
-Owner: app session. Paths: `app/`, `sponsor/`, this file. Last update: 22 Dec 2026, 19:45
+Owner: app session. Paths: `app/`, `sponsor/`, this file. Last update: 22 Dec 2026, 20:20
 (UTC-3). Everything below was run on this machine on that date unless it says "not run".
 
 ## Summary
@@ -11,7 +11,10 @@ Owner: app session. Paths: `app/`, `sponsor/`, this file. Last update: 22 Dec 20
   contracts through `packages/sdk`, with a separate simulated chain as the default mode.
 - The whole flow (create an assembly, add test funds, invite a second person from another
   browser profile, vote, wait, pay) passed in a browser **against the official deployment
-  in `deployments/testnet.json`**, with a passkey and with the fallback key.
+  in `deployments/testnet.json`**, with a passkey and with the fallback key, in both
+  roles (founder with a passkey and invited person with the fallback key, and the reverse).
+- The coordinator's three review findings (stale tally after voting, font licences,
+  landing card cut by the fold) are fixed; see "Review fixes" below.
 - The passkey was exercised only with Chromium's virtual authenticator. **Not run on a
   physical phone or with a hardware key.**
 - Nothing is deployed to hosting. No account was created on any service.
@@ -58,23 +61,102 @@ On first start the sponsor creates its own key in `sponsor/data/sponsor-key.json
 (git-ignored) and funds it with friendbot. Configuration is documented in
 `sponsor/.env.example`, `app/.env.example`, `sponsor/README.md` and `app/README.md`.
 
-`pnpm install` currently ends with `ERR_PNPM_IGNORED_BUILDS` and exit code 1 although
-everything is linked and runs. See the first request below.
+`pnpm install --frozen-lockfile` exits 0 since the coordinator added `allowBuilds` to
+`pnpm-workspace.yaml` (re-run at 20:15).
 
 ## What was run and what was observed
 
-### Checks (last run 19:40 to 19:45, after the final edits)
+### Checks (last run 20:03 to 20:16, after the review fixes)
 
 | Command | Result |
 |---|---|
-| `pnpm --filter sponsor typecheck` | no errors |
-| `pnpm --filter sponsor test` | 3 files, 57 tests passed |
+| `pnpm install --frozen-lockfile` | exit 0 |
+| `pnpm --filter sponsor test` | 3 files, 57 tests passed (sponsor code unchanged since the earlier typecheck) |
 | `pnpm --filter app typecheck` | no errors |
 | `pnpm --filter app test` | 2 files, 14 tests passed |
-| `pnpm --filter app build` | built; main bundle 1,274 kB (332 kB gzip) |
-| `pnpm --filter app e2e` | 3 of 3 passed in 2.2 min: flow on the simulated chain (1.7 min), passkey plumbing, fallback-key plumbing |
+| `pnpm --filter app build` | built; main bundle 1,275 kB (333 kB gzip); the font licence files are copied to `dist/fonts/` |
+| `pnpm --filter app e2e` | 3 of 3 passed in 2.1 min: flow on the simulated chain (1.7 min), passkey plumbing, fallback-key plumbing |
+| `impeccable detect` on `app/src` | 0 findings |
 
-### Full flow in a browser, official deployment
+### Review fixes (coordinator's findings, 20:00)
+
+1. **Stale tally after voting.** Cause: the read made right after the vote confirmed could
+   still return the ledger before it, so "Ya votaste en esta propuesta" appeared next to a
+   tally without that vote until the next refresh. Now the page keeps the tally it knows
+   to be confirmed (what was on screen plus this vote, or a fresh read if that is higher)
+   and shows the larger of that and what the node returns; the message and the tally
+   change in the same render (`app/src/pages/ProposalDetail.tsx`). The browser test now
+   reads the tally once, without waiting, as soon as the message appears and requires it
+   to count the vote (1 after the founder's vote, 2 after the second member's). That
+   assertion passed in both testnet runs below and on the simulated chain.
+2. **Font licences.** `app/public/fonts/` now has `OFL-AtkinsonHyperlegibleNext.txt` and
+   `OFL-LilitaOne.txt` (the SIL Open Font License texts as published in the `google/fonts`
+   repository, with each font's copyright line) and `NOTICE.txt` naming both fonts, their
+   authors and files.
+3. **Landing card and the fold.** On a phone the first screen now shows the amount, the
+   state and the three-step route. Measured in Chromium against the official showcase, in
+   Spanish and English: the route ends at 622 to 647 px of 844 (390 px wide), 663 of 812
+   (375 px) and 660 of 740 (360 px). On a 320×640 screen the amount and state fit and the
+   route is cut (it ends at 705 to 721 px). While measuring I found and fixed a horizontal
+   overflow of the same card on screens of 375 px and narrower (English, simulated mode)
+   and at 320 px in testnet mode.
+
+### Full flow after the review fixes, official deployment (20:03 to 20:12)
+
+Both runs: `app/e2e/flow.spec.ts`, headless Chromium, 390×844, factory
+`CDB334WIEA4MPHZIXBKRQUY6PBWC34YG4ONEOOHCE7HLHJPUROMKTWQT`. Both **passed, 4.4 min each**.
+
+**Run A: founder with the fallback key, invited person with a passkey.** The second
+person opened the invitation link in a separate browser context, created a passkey
+account (virtual authenticator), was voted in, then voted on the payment.
+
+- Assembly: [`CC7J4EP6S5AG3DJGZMY4V5NUQREDCX4P76SDXUUYQGCP2K5UPBRVLM7V`](https://stellar.expert/explorer/testnet/contract/CC7J4EP6S5AG3DJGZMY4V5NUQREDCX4P76SDXUUYQGCP2K5UPBRVLM7V)
+- Founder: `GAUC4SG56PO6XVI4T4W7V2LDK425VY74WNDZHZC4QOOV3BGGTOTU74ZA`
+- Invited person, passkey smart account: `CBBKWKO35OIHINNMYTDIVI2FPM3DRAVSD3G5R4Y6WXGNURIEIK5SFD4D`
+
+| Step | Fee charged (XLM) | Transaction |
+|---|---|---|
+| `create_assembly` | 0.3559 | `83e827257b259b5181e90f572d847e2fc5e452bf9c2e36066c46cce3f1553a2c` |
+| Passkey account of the invited person (charged to the assembly) | 0.0486 | `e9283d4606289bc4f4a2a8093a5f71f7f04828a58503f7a8473f44b336ee67a9` |
+| `propose_add_member` | 0.0613 | `9a070c18c5bc98e93d1a15d3cfdd880a2755912d78e5647a880db8f3222d54ab` |
+| `cast_vote` (founder) | 0.0173 | `3dbebaec40e6111980a2ec85ae84ce82fe784636aa539f4a60ef01a1e473d3c7` |
+| `queue` | 0.0111 | `218475adadc5e21153d063d7cbdd058cf47d05f87afcb6de0f53cca4fe0c174d` |
+| `execute` (member added) | 0.0560 | `49755676abe399b7f51c9b7f4393dd00e9159639c68f7d36c8c0e0abc1fcfd41` |
+| `propose_payment` (250) | 0.0386 | `296cfa616eb99b78f387bb41323b0d73eaab5f8a1055c4e407502fa9c90091d8` |
+| `cast_vote` (founder) | 0.0173 | `369be58319f086f443670f9fa70c2ecb21bca47328d9a71c5782495cba409d53` |
+| `cast_vote` (**invited person, passkey**) | 0.0371 | `33de70bb988d5ebdd4120c78139058070c69eea286a3059c4c1c116b2c4fc66c` |
+| `queue` | 0.0024 | `39ed7c7b4bf6514d85b0a86fddcfbb23f1680acb6c20f466cd8f3aaed1a95754` |
+| `execute` (payment) | 0.0233 | `df33d33332ee65dc17d170e0288a955c73efbcb6308c40df1409956dc368be37` |
+
+**Run B: founder with a passkey, invited person with the fallback key.**
+
+- Assembly: [`CC7R7QVGRLYM2UUYLH3WZXIISWXSCTFPG5FBDG375AITTKL5OXRBKEGY`](https://stellar.expert/explorer/testnet/contract/CC7R7QVGRLYM2UUYLH3WZXIISWXSCTFPG5FBDG375AITTKL5OXRBKEGY)
+- Founder, passkey smart account: `CBPG5Z57PCNRBCLDEPPNNE5B4RZQYCHP3VQGRYB5BDK3GBRJIFDFRAU4`
+- Invited person: `GD76YDZR6MHYATHSZLAQRBRXI7ATIORS2XSWBK4RV6HUM5ZDBI2W4W2G`
+
+| Step | Fee charged (XLM) | Transaction |
+|---|---|---|
+| Passkey account of the founder | 0.0114 | `d9dca6c4f29b049f6687ed9956e6d8217f2e8f8f97d166c231e6f951ca4efe07` |
+| `create_assembly` | 0.0738 | `b771f7b0744add6b6149adec1335cc1e890915bb82f84ae204c75db898ca7ea0` |
+| `propose_add_member` | 0.0812 | `f761c9e9c8b3b4c4f1c141c05ad358f85307cffa1830d768bbb48d6db6ac5508` |
+| `cast_vote` (founder, passkey) | 0.0174 | `3bc05b9c3a88ad2e6a46628e0b32a1ab90a2363e3fa90b259dc6e9f47d88e7a9` |
+| `queue` | 0.0111 | `d6c8bad135593173348b3384d0c5aa2c0c4dfacd4e8ab45abc3456e10acd97e6` |
+| `execute` (member added) | 0.0572 | `feaf00a6cdebd186391900696985fc1d55e8f0f19d4ed8f3379caf8efbd8fd1e` |
+| `propose_payment` (250) | 0.0388 | `d2fafa3d8b5795f36f0168cbdb60a8550dc3990e8a3040037234d3d905a72d85` |
+| `cast_vote` (founder, passkey) | 0.0173 | `73a98c5011bdfe8e24c3600b0c8f694f5b17d8832f0272a539bef91a7e7b1a1b` |
+| `cast_vote` (invited person) | 0.0174 | `a045fcf2348f888b5ccfd9e923e5dc3c6f54984b9748fc9446e7c0610de57570` |
+| `queue` | 0.0024 | `4fb495ee569d311066e2076cafecb849ac079afa5e0ee50ebb861ce56138e59c` |
+| `execute` (payment) | 0.0139 | `83f1e2badf96910e154a8896c61e1790faae939b400cfee1e4d0209d4082ce78` |
+
+Sponsored totals reported by `GET /v1/spend/<governor>`: run A 0.3130 XLM in 10
+transactions, run B 0.2567 XLM in 9 (assembly creation and the founder's account are
+counted under onboarding, not under the assembly).
+
+Fees in these two runs are several times lower than in the 19:32 run below for the same
+operations (for example `cast_vote` 0.017 against 0.079 XLM). I did not investigate why;
+nothing in `sponsor/` changed in between.
+
+### Full flow in a browser, official deployment, first run (19:32)
 
 Run: `app/e2e/flow.spec.ts`, headless Chromium (Playwright 1.66), viewport 390×844, app
 in testnet mode, sponsor reading `deployments/testnet.json` (factory
@@ -125,7 +207,7 @@ repository points at it. Two runs passed there:
 In the second run the invited person's passkey account
 (`CB2E4XMSJ5NFLSSMJ467XQM6UTAMBRJRB4WS6K73KUWFZOKMZNSZUQ7M`) cast its vote in
 `f9f6807ea2660f1a0e7b72f2d86374763d40304e057e0b19f0ef8625a811fcb1`. The combination
-"invited person with a passkey" was **not** repeated on the official deployment.
+"invited person with a passkey" has since passed on the official deployment (run A above).
 
 Two earlier runs on that private deployment failed and led to fixes:
 
@@ -167,8 +249,8 @@ independent review of 13 screenshots returned "fix" with nine items; all nine we
 applied (route strip alignment, address fields, member picker for the recipient, dates
 written as "22 de diciembre a las 19:37", tap target of the language switch, several
 Spanish strings). The corrected screens were checked by screenshot at 390 px. **A second
-review pass was not run.** One item is only partly met: on a 390×844 screen the showcase
-card on the landing is cut by the fold below its first tally rows.
+review pass was not run.** The item that was only partly met (showcase card cut by the
+fold) is now fixed; see "Review fixes".
 
 ## Fees (measured)
 
@@ -185,7 +267,7 @@ The simulation of the first one asked for 14.3 XLM with little computation, so i
 rent. My reading, not verified in the contract code: the first call extends the lifetime
 of something shared by all assemblies. On the official deployment the demo script had
 already executed proposals, and the app's run paid normal fees. A full flow of 11
-sponsored transactions costs about 1.6 XLM.
+sponsored transactions cost about 1.6 XLM at 19:32 and about 0.35 to 0.67 XLM at 20:05.
 
 ## What is simulated
 
@@ -227,10 +309,9 @@ sponsored transactions costs about 1.6 XLM.
 
 ## Not run / pending
 
-- The testnet flow was not repeated after the last design fixes (copy, layout and the
-  recipient field). The flow on the simulated chain, which drives the same screens, was,
-  and passed.
 - Physical device test of the passkey flow.
+- A second independent design review after the fixes.
+- The landing at 320 px wide still cuts the three-step route (amount and state fit).
 - Hosting: prepared and documented only (`app/README.md`, `sponsor/README.md`, both
   `.env.example`). No deploys.
 
@@ -245,18 +326,11 @@ sponsored transactions costs about 1.6 XLM.
 
 **Coordinator**
 
-1. `pnpm-workspace.yaml`: with pnpm 12, `pnpm install` exits with
-   `ERR_PNPM_IGNORED_BUILDS` (code 1) because `esbuild` has a build script that is neither
-   approved nor denied. A judge would see an error on the first command. Please add:
-
-   ```yaml
-   allowBuilds:
-     esbuild: true
-   ```
-
-2. Commit the root `pnpm-lock.yaml`.
-3. Commit `app/PRODUCT.md`, `app/DESIGN.md` and `app/.impeccable/` (design context;
-   `app/.impeccable/review/` is git-ignored).
+1. Done by the coordinator: `allowBuilds` in `pnpm-workspace.yaml`.
+2. To commit from this round: `app/public/fonts/NOTICE.txt`, the two `OFL-*.txt` files,
+   and the changes in `app/src/pages/ProposalDetail.tsx`, `app/src/pages/Landing.tsx`,
+   `app/src/styles/app.css`, `app/e2e/flow.spec.ts`, `app/DESIGN.md` and this file.
+3. (No longer needed.)
 4. Spec section 6 does not cover three things the sponsor does. Please confirm or change:
    - it pays for creating a passkey account and for `create_assembly` under a separate
      "onboarding" allowance (default 60 such transactions a day in total), since a new
