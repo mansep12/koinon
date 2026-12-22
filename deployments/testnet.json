@@ -1,0 +1,73 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "explorer": "https://stellar.expert/explorer/testnet",
+  "deployedAt": "2026-12-22T22:25:59.606Z",
+  "deployedLedger": 6390900,
+  "deployer": "GDS3YFFJFSS73XWD2WUPYTHQNHNUWJDPTMVA7ZIOUYUKZRM7K67I2HIU",
+  "versions": {
+    "protocol": "30",
+    "stellar-cli": "30.0.1",
+    "rustc": "1.100.1",
+    "soroban-sdk": "30.0.0",
+    "stellar-governance": "0.8.0 (OpenZeppelin, vendored from ddc327eb92d63709436da3a8455f641c2d5476c5)",
+    "@stellar/stellar-sdk": "17.4.0"
+  },
+  "factory": {
+    "contractId": "CDB334WIEA4MPHZIXBKRQUY6PBWC34YG4ONEOOHCE7HLHJPUROMKTWQT",
+    "wasmHash": "5bb26789ac3eedff5d6c08c7b0fdc68cefe836c6e4957b287caa8126313b9587",
+    "deployTx": "c435233efe2657028836ae94543a85f11959e0dc87234152007244c9379edfd0"
+  },
+  "wasm": {
+    "membership": {
+      "hash": "9512a78a6e830224c3cd44bc5572cc2b0ef02ca7c1fd225d27b93aa1e900685e",
+      "uploadTx": "3e7471d2962f56c11c335c1f160b5cb0a721bce7639c4d0c8c86e371292e2bec",
+      "file": "deployments/wasm/assembly_membership.wasm",
+      "bytes": 11519
+    },
+    "governor": {
+      "hash": "1eb3fd35efcf861466d8ba2368370cd55b34cbe4279cc907af5a09da9c48cb85",
+      "uploadTx": "fcee087b8ed39d25f67402ab454a8dc8da207275cd2c8302ea7d30b554659c7d",
+      "file": "deployments/wasm/assembly_governor.wasm",
+      "bytes": 28743
+    },
+    "treasury": {
+      "hash": "c3548af8e7987c8ab289af8e411d5c806a1e7cf1044e92042ecaaa1cdeb22f44",
+      "uploadTx": "c4734f0c19ad7f4e6776e7a6ef2d4fa4ea008c2ce638fcea32e0e6b0ccd0f881",
+      "file": "deployments/wasm/assembly_treasury.wasm",
+      "bytes": 2884
+    },
+    "factory": {
+      "hash": "5bb26789ac3eedff5d6c08c7b0fdc68cefe836c6e4957b287caa8126313b9587",
+      "uploadTx": "f21748744822f082983c404d701eadd9394027d14a1c6f564783d92572f44e15",
+      "file": "deployments/wasm/assembly_factory.wasm",
+      "bytes": 6330
+    }
+  },
+  "token": {
+    "contractId": "CCIUCZXEQ5G2P3QH3WMJO245UF2CTXMT4F76L6NBMDSDS4WSC5BTDZQ5",
+    "assetCode": "TESTCLP",
+    "issuer": "GAUAVDEXCEQ5HNCV3VJTHI4K6C62QXY4VOJ4UTQXSJLNJWBLNMKXQKJK",
+    "decimals": 7,
+    "deployTx": "3f71a7d7aac09e5354a5e27d11bddbd54cf4c7248ea01cab07f9b36b349699a1"
+  },
+  "showcase": {
+    "name": "Junta de Vecinos El Canelo (demo)",
+    "governor": "CBW4EW2NW7V4NEJVDXI5ER32GD32JUYZMSSLISYBUGZBTT5O7RNC5DX2",
+    "membership": "CAVJSSZKSU5ZBXXYCOUPW5UI3HI3Q4NMBLMW7WJTKHB3SKOYHZJGEL6O",
+    "treasury": "CBKTA4UQP6H4R57SMX7ZUFZGIX5VRWKEEVN3GWVUVF4YR2HXRQ4U3HWS",
+    "createTx": "6bfc749c318b3d71667a5bbb444a3e205d94ee6bbfbd93a84993fb502e444135",
+    "members": [
+      "GAJ72JK6VPRTBKA6CJ5YE5MVNCVVYHGQJT6E6WIWOSCUCBE33UIVPRIT",
+      "GAKSEPU2XDGPCRNRXV26MF6JRQ7QE5KJP6FG3XOWTQUSB7B2VAOKOYUH",
+      "GA37Z2NT7WXPLTAJROKCGPD4ZAUUZDEP5RTQMEKZBDZG7XGG36AC6WIH",
+      "GCSOAQHQI532OKP56GU2YPPZPBI3VUMJIABTMULRVNK4NLAYKQUXHXIT",
+      "GBI6TJYRBA5YDGPFPOB223QFUSABPSWQI6I3UXW6AV6DE4U2OZUV5VHK"
+    ],
+    "token": "CCIUCZXEQ5G2P3QH3WMJO245UF2CTXMT4F76L6NBMDSDS4WSC5BTDZQ5",
+    "votingPeriodLedgers": 12,
+    "quorumBps": 5000,
+    "executionDelayLedgers": 6
+  }
+}
