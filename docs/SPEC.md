@@ -179,8 +179,8 @@ counts as not done.
   accounts.
 - Flow: create an assembly with five members, fund the treasury, pass a payment proposal
   and pay it, defeat another proposal, add a member by vote.
-- Rejections, each shown with its error code and, where a failed transaction can be
-  recorded on chain, its hash:
+- Rejections (these eleven at least; the demo as built runs seventeen), each shown with
+  its error code and, where a failed transaction can be recorded on chain, its hash:
   payment with no proposal; direct call to the treasury; vote by a non-member; double vote;
   execute before voting ends; execute before the delay; execute a defeated proposal;
   execute twice; a member added after the snapshot voting on the earlier proposal;

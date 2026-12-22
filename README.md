@@ -6,8 +6,7 @@
 
 Minga is a shared treasury for small member organisations: neighbourhood councils, rural
 water committees, parent associations and cooperatives in Chile and Latin America.
-Members sign in with a passkey on their phone, propose a payment and vote, one member one
-vote, and a contract on Stellar pays only what passed the vote and a waiting period.
+Members sign in with a passkey, propose a payment and vote, one member one vote, and a contract on Stellar pays only what passed the vote and a waiting period.
 Nobody, including the treasurer and the people who deployed it, can move the money any
 other way.
 
@@ -50,7 +49,7 @@ pnpm dev:app:testnet
 ```
 
 Then open <http://localhost:5173>. Without the sponsor, `pnpm dev:app` runs the same
-screens on a simulated chain kept in the browser, labelled "SIMULADO" on every screen.
+screens on a simulated chain kept in the browser, under a "Modo simulado" banner on every screen.
 
 ## Live on testnet
 
@@ -166,7 +165,7 @@ list, the signer must be a member on chain, each member has a daily cap and each
 monthly budget. What it has paid per assembly is public (`GET /v1/spend`), and its policy
 too (`GET /v1/policy`).
 
-**Web app** ([`app/`](app)). Mobile first, Spanish and English. No wallet on entry: a
+**Web app** ([`app/`](app)). Laid out for a phone screen, Spanish and English. No wallet on entry: a
 visitor sees a real assembly read-only and can create their own in a couple of minutes.
 Sign-in is a passkey; where the browser has none, a demo key kept in the browser, labelled
 as such.
@@ -216,6 +215,7 @@ against 1,247 contract lines; 28 SDK tests; 57 sponsor tests; 14 app tests.
 | The organisation | The demo's members are accounts the script creates. No real organisation has used this | |
 | Voting and waiting times | About one minute of voting and thirty seconds of waiting in the demo. The app also offers three days and 48 hours | So a full run takes minutes |
 | The passkey gesture | Run only with a virtual authenticator in a headless browser. The signatures and their verification on chain are real; the fingerprint is not. **Not run on a physical phone** | |
+| 13 of the 17 refusals in `pnpm demo` | The network is asked what the call would do and answers with the error code. The other 4 are failed transactions on chain | A call that fails in simulation cannot be sent |
 | The app's default mode | `pnpm dev:app` with no configuration runs on a simulated chain in the browser, labelled on every screen | So the screens can be seen with no network |
 | Names of people | Typed by each person, stored off chain, verified by nobody | |
 
@@ -228,7 +228,10 @@ against 1,247 contract lines; 28 SDK tests; 57 sponsor tests; 14 app tests.
 - No secret ballot. Votes are public, so this is not suitable for electing officers or
   excluding a member, both of which Chilean law requires to be secret.
 - No yearly budget or spending categories: every payment is voted one by one.
-- No cancellation and no expiry: a queued proposal stays executable.
+- No cancellation and no expiry: a queued proposal stays executable. A payment the
+  treasury could not cover can be executed later if money arrives.
+- `pnpm demo` uses ordinary key accounts. Passkey accounts are exercised only by the
+  browser test.
 - The contracts are immutable. A bug cannot be patched in place; a new version means a new
   factory and new assemblies.
 - No hosted demo yet. The app and the sponsor run locally.
