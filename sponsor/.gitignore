@@ -1,0 +1,3 @@
+# runtime state and local keys: never tracked
+data/
+.env
