@@ -32,10 +32,11 @@ treasurer holds the money and the members trust a paper ledger.
 | Membership changes by vote | After the founding list, members are added or removed only by an executed proposal. |
 | Proposal kinds | `Payment(recipient, amount, reason)`, `AddMember(address)`, `RemoveMember(address)`. No arbitrary calls. |
 | The contract builds the call | Typed entry points build the on-chain action themselves. Callers never pass raw targets or arguments. |
-| Passing | Quorum (share of members that voted) reached, and votes for > votes against. |
+| Passing | Quorum is turnout: votes for, against and abstentions all count, as a share of the members at the snapshot, rounded up. A proposal passes if turnout reaches quorum and votes for > votes against. A tie is a defeat. |
 | Waiting period | A passed proposal is queued and can only execute after the delay. |
 | Treasury | Pays only when called by the governance path. No owner, no admin withdrawal. |
-| No privileged roles | After creation nobody can change code or parameters outside a vote. If upgradeability exists it goes through a proposal; otherwise contracts are immutable. State which one in the README. |
+| No privileged roles | After creation nobody can change code or parameters. The contracts are immutable: no upgrade function, and an assembly's rules are fixed at creation. |
+| No delegation | A vote cannot be delegated (Ley 19.418, art. 12 a: "unipersonal e indelegable"). |
 | Token-agnostic | The treasury works with any SEP-41 token, including Stellar Asset Contracts. |
 
 Parameters per assembly, fixed at creation: voting period (ledgers), quorum (basis points
@@ -47,7 +48,11 @@ about thirty seconds of delay); document realistic values (for example 3 days an
 - **OpenZeppelin Stellar Contracts v0.8.0**, package `governance` (Governor, Votes,
   Timelock). It targets `soroban-sdk 30.0.0`. Examples to read first:
   `examples/fungible-governor-timelock`, `examples/fungible-votes`, `examples/merkle-voting`.
-  Used by 1 of 770 submissions, so it is the novel piece and must carry real weight.
+  None of the 770 submissions we could read on 22 Dec 2026 declares this package
+  (428 repositories with Rust manifests read; see `docs/entrega/prior-art.md`). It is used
+  outside the hackathon, so the claim is never "first". It must carry real weight.
+  The published crate targets soroban-sdk 28, so the v0.8.0 source is vendored unmodified
+  in `contracts/vendor/stellar-governance` and built against soroban-sdk 30.0.0.
 - If the OpenZeppelin Governor cannot be made to work within a two-hour time box, implement
   the same rules natively and say so plainly in the status file and later in the README.
   Do not pretend.
@@ -94,8 +99,9 @@ SDK must hide the rest:
 - `factory.create_assembly(founders, name, token, params) -> AssemblyAddresses`
   (if one transaction cannot hold it, split into steps the SDK and the sponsor can drive).
 - `governor.propose_payment(proposer, recipient, amount, reason) -> proposal_id`
-- `governor.propose_add_member(proposer, member) -> proposal_id`
-- `governor.propose_remove_member(proposer, member) -> proposal_id`
+- `governor.propose_add_member(proposer, member, reason) -> proposal_id`
+- `governor.propose_remove_member(proposer, member, reason) -> proposal_id`
+- Proposals carry a sequential number, so the same payment can be proposed twice.
 - `governor.cast_vote(voter, proposal_id, support)` with for / against / abstain
 - `governor.queue(proposal_id)` and `governor.execute(proposal_id)`, callable by anyone
 - Read functions: assembly info and parameters, member list and count, proposal by id,
@@ -119,6 +125,13 @@ A small Node service that pays network fees for members, with typed refusals.
 - Refusals are typed (`NOT_MEMBER`, `FUNCTION_NOT_ALLOWED`, `DAILY_CAP`, `BUDGET_EXHAUSTED`,
   ...) and covered by tests.
 - A public endpoint shows spend per assembly so the policy is auditable.
+- Creating a passkey account and `create_assembly` are paid under a separate onboarding
+  allowance (a daily total), because a new person has no assembly yet.
+- `queue` and `execute` are paid for anyone, member or not: they change nothing that was
+  not voted.
+- There is a cap per transaction (default 20 XLM). It is that high because the first
+  execution on a fresh deployment was measured at 12.5 XLM of storage rent; later ones
+  cost under 0.5 XLM.
 - State persists across restarts.
 
 ## 7. SDK (`packages/sdk/`)
@@ -208,3 +221,16 @@ counts as not done.
 - Crate, package, contract and function names are neutral (`governor`, `treasury`,
   `assembly-sdk`).
 - The display name and tagline come only from `brand.json` at the repo root.
+
+## 12. Legal limits to state, never to hide
+
+Found by the delivery research (`docs/entrega/legal-and-limits.md`):
+
+- Ley 19.418, art. 31, requires these organisations to keep their funds in a bank in the
+  organisation's name. A contract treasury does not meet that. The product is presented as
+  a treasury for a pilot fund or as the decision and audit record, with "record mode" on
+  the roadmap.
+- Excluding a member legally needs two thirds, a hearing and a secret vote. `RemoveMember`
+  here is a simple majority with public votes and is not that procedure.
+- The law has no rule on remote assemblies and asks for a yearly budget, not a vote per
+  payment.
