@@ -66,6 +66,10 @@ typography:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "2.25rem"
     fontWeight: 800
+  display-phone:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 800
   display-min:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "2.125rem"

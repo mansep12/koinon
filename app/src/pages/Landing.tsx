@@ -52,9 +52,7 @@ function Exhibit() {
     <article className="exhibit-card" data-testid="showcase">
       <p className="exhibit-source">
         <span className="tag-sim">{chain.mode === 'mock' ? (lang === 'es' ? 'SIMULADO' : 'SIMULATED') : lang === 'es' ? 'RED DE PRUEBA' : 'TEST NETWORK'}</span>
-        <span>
-          <strong>{assembly.name}</strong>. {t(chain.mode === 'mock' ? 'landing.showcase.mock' : 'landing.showcase.testnet')}
-        </span>
+        <strong>{assembly.name}</strong>
       </p>
       <div className="exhibit-top">
         <Sign tone={TONE[stage]} value={sign.value} unit={sign.unit} size="md" tilt={-1} />
@@ -69,6 +67,7 @@ function Exhibit() {
       </div>
       <Route stage={stage} kind={proposal.kind} />
       <Tally proposal={proposal} />
+      <p className="exhibit-note">{t(chain.mode === 'mock' ? 'landing.showcase.mock' : 'landing.showcase.testnet')}</p>
       <div className="row spread">
         {proposal.executedTx ? <TxLink hash={proposal.executedTx} label={t('evidence.executed')} /> : <span />}
         <Link to={`/a/${governor}`} className="btn btn-quiet btn-small" data-testid="cta-showcase">

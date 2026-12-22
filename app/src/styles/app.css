@@ -1341,3 +1341,46 @@ fieldset {
 .tarp .exhibit .exhibit-title:hover {
   text-decoration: underline;
 }
+
+.exhibit-note {
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+/* A phone's first screen has to show the amount, its state and the three stops. */
+@media (max-width: 40rem) {
+  .hero {
+    gap: 1.25rem;
+    padding-block-start: 1.25rem;
+  }
+  .hero-grid {
+    gap: 0.9rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.875rem, 8.2vw, 2.125rem);
+  }
+  .hero-lead {
+    font-size: var(--step-0);
+  }
+  .exhibit-card {
+    padding: 0.9rem 1rem 1rem;
+    gap: 0.9rem;
+  }
+  .exhibit-top {
+    gap: 0.8rem;
+  }
+  .exhibit-top h3 {
+    font-size: var(--step-0);
+    line-height: 1.25;
+  }
+}
+
+/* Nothing in the hero may be wider than the phone: grid children shrink, long tags wrap. */
+.hero > *,
+.exhibit-card,
+.exhibit-card > * {
+  min-inline-size: 0;
+}
+.tx .tag-sim {
+  white-space: normal;
+}
