@@ -1,0 +1,24 @@
+{
+  "name": "assembly-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deploy and one-command demo for the community treasury contracts (testnet only).",
+  "license": "MIT",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "demo": "tsx src/demo.ts",
+    "deploy": "tsx src/demo.ts --redeploy",
+    "build:contracts": "bash build-contracts.sh",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "assembly-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
