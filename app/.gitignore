@@ -1,0 +1,6 @@
+dist/
+.env
+.env.local
+test-results/
+playwright-report/
+.impeccable/review/
