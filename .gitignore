@@ -1,6 +1,13 @@
 # private research, never published
 investigacion/
 
+# working notes: submission drafts, video script, name candidates
+docs/entrega/submission.md
+docs/entrega/video-script.md
+docs/entrega/names.md
+docs/entrega/readme-sections.md
+docs/status/entrega.md
+
 # secrets and local keys
 .env
 .env.*

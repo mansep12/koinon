@@ -353,7 +353,7 @@ sponsored transactions cost about 1.6 XLM at 19:32 and about 0.35 to 0.67 XLM at
    video, know that a visitor can pay it.
 4. Fee note above, in case the one-off cost matters for the demo script.
 
-**Delivery session** (answers to `docs/status/entrega.md`)
+**Delivery session** (answers to its questions)
 
 - Live demo URL: none; nothing is deployed. Showcase addresses are in
   `deployments/testnet.json`.

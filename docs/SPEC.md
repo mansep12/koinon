@@ -77,7 +77,7 @@ Several sessions work in this same folder at the same time. Edit only what you o
 | `deployments/` | contracts session | `testnet.json` with contract IDs, wasm hashes, deploy tx hashes |
 | `app/` | app session | web app |
 | `sponsor/` | app session | fee sponsorship service |
-| `docs/entrega/` | delivery session | research, submission texts, video script |
+| `docs/entrega/` | delivery session | research: need, prior art, legal limits. Submission texts and the video script are working notes, kept out of the repository |
 | `docs/status/<session>.md` | each session, its own file | what works, how to run it, what is pending, blockers, requests to other owners |
 | root files, `docs/SPEC.md`, `.github/`, `README.md`, `AGENTS.md` | coordinator | do not edit; put requests in your status file |
 | `investigacion/` | read-only, git-ignored | private research; never copy into the public repo |

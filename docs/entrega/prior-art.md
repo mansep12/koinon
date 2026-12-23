@@ -197,6 +197,6 @@ evidence.
   is in the list of 770 as of 22 Dec 2026.
 - Live deployments of the three: only repositories were read.
 - Stellar Community Fund project details beyond their public pages.
-- Trademark or name conflicts: see `names.md`.
+- Trademark or name conflicts of the project's own name.
 - Several tools on the original search list were not researched (other neighbourhood and
   school apps, wallets, several Celo projects).
