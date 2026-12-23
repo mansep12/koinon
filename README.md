@@ -17,6 +17,10 @@ Built for Stellar Hacks: Full Orbit, between 22 and 29 December 2026. Testnet on
 Requirements: Node 22.12 or later and pnpm. Nothing else: no wallet, no keys, no Rust.
 
 ```bash
+git clone https://github.com/mansep12/minga.git && cd minga
+```
+
+```bash
 pnpm install
 ```
 
@@ -235,7 +239,8 @@ against 1,247 contract lines; 28 SDK tests; 57 sponsor tests; 14 app tests.
 - The contracts are immutable. A bug cannot be patched in place; a new version means a new
   factory and new assemblies.
 - No hosted demo yet. The app and the sponsor run locally.
-- The CI workflow has not run yet.
+- The CI workflow runs the contract tests, the TypeScript tests and the app build on every
+  push. It does not run `pnpm demo` or the browser tests.
 - Tested only in Chromium on Linux.
 
 More limits, with measurements: [`docs/status/contratos.md`](docs/status/contratos.md)
