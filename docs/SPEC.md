@@ -1,6 +1,6 @@
 # Specification
 
-Working name: **Minga** (provisional; see "Naming"). Hackathon: Stellar Hacks: Full Orbit.
+Name: **Koinon** (see "Naming"). Hackathon: Stellar Hacks: Full Orbit.
 Deadline: 29 Dec 2026, 17:00 Chile time (UTC-3). This file is the single source of truth
 shared by every work session. If code and this file disagree, fix one of them and say so
 in your status file.
@@ -216,7 +216,7 @@ counts as not done.
 
 ## 11. Naming
 
-"Minga" is provisional and will change. Keep it out of identifiers:
+The name is Koinon, chosen on 24 Dec 2026. Keep it out of identifiers:
 
 - Crate, package, contract and function names are neutral (`governor`, `treasury`,
   `assembly-sdk`).

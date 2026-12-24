@@ -1,10 +1,11 @@
-# Minga
+# Koinon
 
-> The name is provisional and will change. It lives only in [`brand.json`](brand.json).
+> *Koinon* (κοινόν) is Greek for "what is held in common". The display name lives only in
+> [`brand.json`](brand.json).
 
 **The community's money only moves if the community voted for it.**
 
-Minga is a shared treasury for small member organisations: neighbourhood councils, rural
+Koinon is a shared treasury for small member organisations: neighbourhood councils, rural
 water committees, parent associations and cooperatives in Chile and Latin America.
 Members sign in with a passkey, propose a payment and vote, one member one vote, and a contract on Stellar pays only what passed the vote and a waiting period.
 Nobody, including the treasurer and the people who deployed it, can move the money any
@@ -17,7 +18,7 @@ Built for Stellar Hacks: Full Orbit, between 22 and 29 December 2026. Testnet on
 Requirements: Node 22.12 or later and pnpm. Nothing else: no wallet, no keys, no Rust.
 
 ```bash
-git clone https://github.com/mansep12/minga.git && cd minga
+git clone https://github.com/mansep12/koinon.git && cd koinon
 ```
 
 ```bash
