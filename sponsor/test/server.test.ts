@@ -7,7 +7,7 @@ import { GOVERNOR, MEMBER, PASSPHRASE, defaultPolicy, setup, vote } from './help
 const NOW = new Date('2026-12-22T15:00:00Z');
 let close: (() => void) | null = null;
 
-async function start(opts: { rateLimitPerMinute?: number; allowedOrigins?: string[] } = {}) {
+async function start(opts: { rateLimitPerMinute?: number; allowedOrigins?: string[]; trustedProxies?: number } = {}) {
   const s = setup({ now: NOW });
   const config: Config = {
     port: 0,
@@ -16,6 +16,8 @@ async function start(opts: { rateLimitPerMinute?: number; allowedOrigins?: strin
     dataDir: '/nonexistent',
     allowedOrigins: opts.allowedOrigins ?? ['*'],
     rateLimitPerMinute: opts.rateLimitPerMinute ?? 0,
+    trustedProxies: opts.trustedProxies ?? 0,
+    channels: 4,
     deploymentsFile: '/nonexistent',
     policy: s.config,
   };
@@ -102,6 +104,29 @@ describe('HTTP API', () => {
     expect(await third.json()).toMatchObject({ ok: false, code: 'RATE_LIMITED' });
   });
 
+  it('RATE_LIMITED behind a proxy: each caller has their own allowance, by the address the proxy reports', async () => {
+    const { post } = await start({ rateLimitPerMinute: 1, trustedProxies: 1 });
+    const from = (address: string) => post('/v1/sponsor', vote(), { 'x-forwarded-for': address });
+    expect((await from('203.0.113.7')).status).toBe(200);
+    expect((await from('203.0.113.8')).status).toBe(200);
+    expect((await from('203.0.113.7')).status).toBe(429);
+    // What the caller writes in front of the proxy's entry changes nothing.
+    expect((await from('198.51.100.1, 203.0.113.8')).status).toBe(429);
+  });
+
+  it('RATE_LIMITED without a proxy: a forwarded address is not believed', async () => {
+    const { post } = await start({ rateLimitPerMinute: 1 });
+    expect((await post('/v1/sponsor', vote(), { 'x-forwarded-for': '203.0.113.7' })).status).toBe(200);
+    expect((await post('/v1/sponsor', vote(), { 'x-forwarded-for': '203.0.113.8' })).status).toBe(429);
+  });
+
+  it('BAD_REQUEST: a body larger than the limit is not read', async () => {
+    const { post } = await start();
+    const res = await post('/v1/sponsor', { func: 'A'.repeat(300 * 1024), auth: [] });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, code: 'BAD_REQUEST', message: 'Request body is too large.' });
+  });
+
   it('speaks the Smart Account Kit relayer shape on /v1/relay, with the same policy', async () => {
     const { post } = await start();
     const ok = await post('/v1/relay', vote());
@@ -125,6 +150,21 @@ describe('HTTP API', () => {
     const res = await fetch(`${base}/v1/nope`);
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ ok: false });
+  });
+
+  it('answers JSON that is never cached, with or without a trailing slash', async () => {
+    const { base } = await start();
+    const res = await fetch(`${base}/v1/policy/`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('lists the transactions recorded for the proposals of an assembly', async () => {
+    const { base, store } = await start();
+    store.recordProposalTransaction(GOVERNOR, { proposal: 'ab'.repeat(32), step: 'created', hash: 'cd'.repeat(32), ledger: 100 });
+    const res = await (await fetch(`${base}/v1/assemblies/${GOVERNOR}/transactions`)).json();
+    expect(res.transactions).toEqual([{ proposal: 'ab'.repeat(32), step: 'created', hash: 'cd'.repeat(32), ledger: 100 }]);
   });
 
   it('lists join requests of an assembly', async () => {

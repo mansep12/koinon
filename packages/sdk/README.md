@@ -9,7 +9,7 @@ TypeScript client for the community treasury contracts in [`contracts/`](../../c
 - **Errors** are typed and carry the contract's stable error code.
 
 It is a workspace package consumed as TypeScript source (`"assembly-sdk": "workspace:*"`).
-Its only dependency is `@stellar/stellar-sdk` 17.4.0. It runs in Node 22.12+ and in the
+Its only dependency is `@stellar/stellar-sdk` 17.4.0. It runs in Node 22.13+ and in the
 browser.
 
 ## Setup

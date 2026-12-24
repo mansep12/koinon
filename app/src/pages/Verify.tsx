@@ -1,3 +1,4 @@
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { chain } from '../chain';
 import { config } from '../config';
@@ -7,9 +8,8 @@ import { ContractLink, LoadError, Skeleton, TxLink } from '../components/bits';
 import { type MessageKey, useI18n } from '../i18n';
 import { formatDate, stroopsToXlm } from '../lib/format';
 import { sentTxs } from '../lib/local';
+import { queries } from '../lib/queries';
 import { useAssembly } from '../lib/useAssembly';
-import { useAsync } from '../lib/useAsync';
-import { sponsorApi } from '../sponsor/api';
 
 /** The sponsor logs contract function names; people read what they mean. */
 function sponsorActionLabel(action: string): MessageKey {
@@ -25,19 +25,17 @@ export default function Verify() {
   const { governor = '' } = useParams();
   const { t, lang } = useI18n();
   const base = useAssembly(governor, 0);
-  const contracts = useAsync(() => chain.contracts(governor), [governor]);
+  const contracts = useQuery(queries.contracts(governor));
   // The list has no transaction hashes; each proposal is read again to look them up.
-  const proposals = useAsync(async () => {
-    const list = (await chain.listProposals(governor)).slice(0, 12);
-    return Promise.all(list.map((p) => chain.getProposal(governor, p.id).catch(() => p)));
-  }, [governor]);
-  const spend = useAsync(
-    () => (chain.mode === 'testnet' ? sponsorApi.spend(governor).catch(() => null) : Promise.resolve(null)),
-    [governor],
-  );
+  const proposals = useQuery(queries.proposals(governor));
+  const listed = (proposals.data ?? []).slice(0, 12);
+  const details = useQueries({ queries: listed.map((p) => queries.proposal(governor, p.id)) });
+  const spend = useQuery(queries.spend(governor));
   const mock = chain.mode === 'mock';
   const mine = sentTxs.list(governor);
-  const withTx = (proposals.data ?? []).filter((p) => p.createdTx || p.executedTx);
+  // Shown once every lookup has answered; one that failed falls back to what the list said.
+  const looking = proposals.isLoading || details.some((d) => d.isLoading);
+  const withTx = looking ? [] : listed.map((p, i) => details[i]?.data ?? p).filter((p) => p.createdTx || p.executedTx);
 
   const claims = [1, 2, 3, 4, 5].map((n) => ({ claim: t(`verify.c${n}` as MessageKey), how: t(`verify.h${n}` as MessageKey) }));
   const limits: MessageKey[] = [
@@ -81,7 +79,7 @@ export default function Verify() {
         <h2 id="contracts-title">{t('verify.contracts')}</h2>
         {mock ? <p className="hint">{t('verify.limits.mock')}</p> : null}
         {contracts.error && !contracts.data ? (
-          <LoadError error={contracts.error} retry={contracts.reload} />
+          <LoadError error={contracts.error} retry={() => void contracts.refetch()} />
         ) : !contracts.data ? (
           <Skeleton />
         ) : (
@@ -107,7 +105,7 @@ export default function Verify() {
 
         <h3>{t('verify.txs.proposals')}</h3>
         {withTx.length === 0 ? (
-          <p className="muted">{proposals.loading ? t('common.loading') : t('verify.txs.none')}</p>
+          <p className="muted">{looking ? t('common.loading') : t('verify.txs.none')}</p>
         ) : (
           <ul className="txlist">
             {withTx.map((p) => (
@@ -145,7 +143,7 @@ export default function Verify() {
                 ))}
               </ul>
             ) : (
-              <p className="muted">{spend.loading ? t('common.loading') : t('verify.txs.none')}</p>
+              <p className="muted">{spend.isLoading ? t('common.loading') : t('verify.txs.none')}</p>
             )}
             <p className="row">
               <a href={`${config.sponsorUrl}/v1/policy`} target="_blank" rel="noreferrer">

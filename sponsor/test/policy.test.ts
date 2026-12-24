@@ -23,6 +23,7 @@ import {
   call,
   createAccount,
   defaultPolicy,
+  randomAccount,
   randomContract,
   setup,
   sourceAccountAuth,
@@ -348,7 +349,7 @@ describe('development allow list', () => {
 
 describe('state', () => {
   it('survives a restart: spend, caps and invitations are read back from disk', async () => {
-    const path = join(mkdtempSync(join(tmpdir(), 'sponsor-')), 'state.json');
+    const path = join(mkdtempSync(join(tmpdir(), 'sponsor-')), 'sponsor.sqlite');
     const first = setup({ storePath: path, limits: { dailyOpsPerMember: 2 } });
     invite(first.store, 'tok', { maxUses: 2 });
     expect((await first.sponsor.handle(vote())).ok).toBe(true);
@@ -371,24 +372,14 @@ describe('state', () => {
     expect(store.log(GOVERNOR)).toHaveLength(2);
   });
 
-  it('drops reservations left by a process that died mid-flight', () => {
-    const path = join(mkdtempSync(join(tmpdir(), 'sponsor-')), 'state.json');
+  it('forgets amounts in flight when the process restarts: nothing is in flight after one', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'sponsor-')), 'sponsor.sqlite');
     const before = new Store(path);
     before.reserve(GOVERNOR, 5n * XLM, NOW);
+    expect(before.committed(GOVERNOR, NOW)).toBe(5n * XLM);
+    before.close();
     const after = new Store(path);
-    expect(after.committed(GOVERNOR, NOW)).toBe(5n * XLM);
-    after.clearReservations();
     expect(after.committed(GOVERNOR, NOW)).toBe(0n);
-  });
-
-  it('sends one transaction at a time, in arrival order', async () => {
-    const { sponsor, network } = setup({ limits: { dailyOpsPerMember: 10 } });
-    network.delayMs = 15;
-    const a = sponsor.handle(vote());
-    const b = sponsor.handle(body(call(GOVERNOR, 'queue', [u32(1)]), []));
-    const c = sponsor.handle(body(call(GOVERNOR, 'execute', [u32(1)]), []));
-    await Promise.all([a, b, c]);
-    expect(network.log).toEqual(['start:cast_vote', 'end:cast_vote', 'start:queue', 'end:queue', 'start:execute', 'end:execute']);
   });
 
   it('counts two in-flight requests against the budget, not just finished ones', async () => {
@@ -397,5 +388,119 @@ describe('state', () => {
     const { assertBudgetRoom } = await import('../src/policy.ts');
     expect(() => assertBudgetRoom(store, config, GOVERNOR, NOW, 100_000n)).toThrowError(/budget/);
     expect(() => assertBudgetRoom(store, config, GOVERNOR, NOW, 50_000n)).not.toThrow();
+  });
+});
+
+describe('several requests at once', () => {
+  it('sends for different members at the same time', async () => {
+    const { sponsor, network } = setup();
+    network.delayMs = 15;
+    const results = await Promise.all([sponsor.handle(vote(MEMBER)), sponsor.handle(vote(MEMBER_G))]);
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(network.log.slice(0, 2)).toEqual(['start:cast_vote', 'start:cast_vote']);
+    expect(network.peak).toBe(2);
+  });
+
+  it('offers a vote more resource fee than simulated, because other votes change what it costs', async () => {
+    const { sponsor, network } = setup();
+    await sponsor.handle(vote());
+    await sponsor.handle(body(call(GOVERNOR, 'execute', [u32(1)]), []));
+    expect(network.margins).toEqual([3n, 1n]);
+  });
+
+  it('sends the votes of one member one after another, in arrival order', async () => {
+    const { sponsor, network } = setup({ limits: { dailyOpsPerMember: 10 } });
+    network.delayMs = 15;
+    await Promise.all([sponsor.handle(vote()), sponsor.handle(vote())]);
+    expect(network.log).toEqual(['start:cast_vote', 'end:cast_vote', 'start:cast_vote', 'end:cast_vote']);
+  });
+
+  it('sends what changes an assembly one at a time, in arrival order, whoever asks', async () => {
+    const { sponsor, network } = setup();
+    network.delayMs = 15;
+    const propose = call(GOVERNOR, 'propose_add_member', [addr(MEMBER_G), addr(OUTSIDER)]);
+    await Promise.all([
+      sponsor.handle(body(propose, [authBy(MEMBER_G, propose)])),
+      sponsor.handle(body(call(GOVERNOR, 'queue', [u32(1)]), [])),
+      sponsor.handle(body(call(GOVERNOR, 'execute', [u32(1)]), [])),
+      sponsor.handle(body(call(GOVERNOR, 'execute', [u32(1)]), [])),
+    ]);
+    expect(network.log).toEqual([
+      'start:propose_add_member',
+      'end:propose_add_member',
+      'start:queue',
+      'end:queue',
+      'start:execute',
+      'end:execute',
+      'start:execute',
+      'end:execute',
+    ]);
+  });
+
+  it('does not make one assembly wait for another, nor a vote wait for a proposal', async () => {
+    const { sponsor, network, catalog } = setup();
+    network.delayMs = 15;
+    const other = randomContract();
+    catalog.assemblies.add(other);
+    const results = await Promise.all([
+      sponsor.handle(body(call(GOVERNOR, 'execute', [u32(1)]), [])),
+      sponsor.handle(body(call(other, 'execute', [u32(1)]), [])),
+      sponsor.handle(vote()),
+    ]);
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(network.peak).toBe(3);
+  });
+
+  it('BUDGET_EXHAUSTED: requests in flight together cannot spend past the budget', async () => {
+    // Room for two fees of 100,000. Five members ask at the same moment.
+    const { sponsor, network, catalog, store } = setup({ limits: { monthlyBudgetStroops: 250_000n } });
+    network.delayMs = 15;
+    const members = Array.from({ length: 5 }, () => randomContract());
+    for (const m of members) catalog.members.get(GOVERNOR)!.add(m);
+    const results = await Promise.all(members.map((m) => sponsor.handle(vote(m))));
+    expect(results.filter((r) => r.ok)).toHaveLength(2);
+    expect(results.filter((r) => !r.ok).map((r) => refused(r).code)).toEqual(['BUDGET_EXHAUSTED', 'BUDGET_EXHAUSTED', 'BUDGET_EXHAUSTED']);
+    expect(network.sent).toBe(2);
+    expect(store.committed(GOVERNOR, NOW)).toBe(198_000n);
+  });
+
+  it('ONBOARDING_CAP: new accounts created together cannot go past the daily allowance', async () => {
+    const { sponsor, network, store } = setup({ limits: { onboardingPerDay: 2 } });
+    network.delayMs = 15;
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => {
+        const deployer = randomAccount();
+        const func = createAccount(undefined, deployer);
+        return sponsor.handle(body(func, [authBy(deployer, func)]));
+      }),
+    );
+    expect(results.filter((r) => r.ok)).toHaveLength(2);
+    expect(results.filter((r) => !r.ok).map((r) => refused(r).code)).toEqual(['ONBOARDING_CAP', 'ONBOARDING_CAP']);
+    expect(store.onboardingToday(NOW)).toBe(2);
+  });
+
+  it('INVITATION_INVALID: one use left cannot pay for two accounts created together', async () => {
+    const { sponsor, network, store } = setup();
+    network.delayMs = 15;
+    invite(store, 'tok', { maxUses: 1 });
+    const create = (deployer: string) => {
+      const func = createAccount(undefined, deployer);
+      return sponsor.handle(body(func, [authBy(deployer, func)], 'tok'));
+    };
+    const results = await Promise.all([create(OUTSIDER), create(MEMBER_G)]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(refused(results.find((r) => !r.ok)!).code).toBe('INVITATION_INVALID');
+    expect(store.getInvitation(hashToken('tok'))?.usedBy).toHaveLength(1);
+  });
+
+  it('a failed creation does not take back a use the address already had', async () => {
+    const { sponsor, network, store } = setup();
+    invite(store, 'tok', { maxUses: 1 });
+    const func = createAccount();
+    const request = body(func, [authBy(OUTSIDER, func)], 'tok');
+    expect((await sponsor.handle(request)).ok).toBe(true);
+    network.next = 'failed';
+    expect(refused(await sponsor.handle(request)).code).toBe('TX_FAILED');
+    expect(store.getInvitation(hashToken('tok'))?.usedBy).toHaveLength(1);
   });
 });

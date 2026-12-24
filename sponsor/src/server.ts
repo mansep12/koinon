@@ -1,4 +1,9 @@
-import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http';
+import { type ServerType, createAdaptorServer } from '@hono/node-server';
+import { getConnInfo } from '@hono/node-server/conninfo';
+import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
+import { RateLimiter, clientAddress } from './clients.ts';
 import type { Config } from './config.ts';
 import { type AccountKeys, createInvitation, describeInvitation, recordJoinRequest } from './invitations.ts';
 import { type Catalog, FACTORY_FUNCTIONS, MEMBER_FUNCTIONS, ONBOARDING, OPEN_FUNCTIONS } from './policy.ts';
@@ -20,42 +25,37 @@ export interface ServerDeps {
 
 const MAX_BODY_BYTES = 256 * 1024;
 
-class RateLimiter {
-  private hits = new Map<string, number[]>();
-  constructor(private readonly perMinute: number) {}
-  allow(key: string, nowMs: number): boolean {
-    if (this.perMinute === 0) return true;
-    const recent = (this.hits.get(key) ?? []).filter((t) => nowMs - t < 60_000);
-    if (recent.length >= this.perMinute) {
-      this.hits.set(key, recent);
-      return false;
-    }
-    recent.push(nowMs);
-    this.hits.set(key, recent);
-    return true;
-  }
+/** Every answer is JSON and none of it may be cached: balances and caps change with each request. */
+function reply(c: Context, status: number, body: unknown): Response {
+  return c.newResponse(JSON.stringify(body), {
+    status: status as 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) refuse('BAD_REQUEST', 'Request body is too large.');
-    chunks.push(chunk as Buffer);
-  }
+async function readJson(c: Context): Promise<unknown> {
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return await c.req.json();
   } catch {
     refuse('BAD_REQUEST', 'Request body must be JSON.');
   }
 }
 
-export function buildServer(deps: ServerDeps): Server {
+/** Address of the other end of the connection; absent when the app is called without a socket. */
+function socketAddress(c: Context): string | undefined {
+  try {
+    return getConnInfo(c).remote.address;
+  } catch {
+    return undefined;
+  }
+}
+
+export function buildApp(deps: ServerDeps): Hono {
   const { config, sponsor, store } = deps;
   const limiter = new RateLimiter(config.rateLimitPerMinute);
   const now = deps.now ?? (() => new Date());
   const { limits } = config.policy;
+  const allowAll = config.allowedOrigins.includes('*');
 
   const policyView = () => ({
     network: config.networkPassphrase,
@@ -91,137 +91,117 @@ export function buildServer(deps: ServerDeps): Server {
     };
   };
 
-  async function route(req: IncomingMessage, url: URL): Promise<{ status: number; body: unknown }> {
-    const path = url.pathname.replace(/\/+$/, '') || '/';
-    const method = req.method ?? 'GET';
-    const segments = path.split('/').filter(Boolean);
+  // `strict: false`: a trailing slash names the same endpoint.
+  const app = new Hono({ strict: false });
 
-    if (method === 'GET' && (path === '/' || path === '/health')) {
-      return { status: 200, body: { ok: true, service: 'sponsor', docs: '/v1/policy' } };
-    }
-    if (method === 'GET' && path === '/v1/info') {
-      return {
-        status: 200,
-        body: {
-          network: config.networkPassphrase,
-          rpcUrl: config.rpcUrl,
-          sponsorAddress: deps.sponsorAddress,
-          sponsorBalanceStroops: await deps.balance(),
-          factory: config.policy.factory,
-          accountWasmHashes: config.policy.accountWasmHashes,
-        },
-      };
-    }
-    if (method === 'GET' && path === '/v1/policy') return { status: 200, body: policyView() };
+  app.use(
+    cors({
+      origin: allowAll ? '*' : (origin) => (config.allowedOrigins.includes(origin) ? origin : null),
+      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'X-Client-Name', 'X-Client-Version'],
+      maxAge: 600,
+    }),
+  );
 
-    if (method === 'GET' && path === '/v1/spend') {
-      const assemblies = store.assembliesWithSpend().map((a) => {
-        const { recent: _recent, ...summary } = spendFor(a);
-        return summary;
-      });
-      return { status: 200, body: { assemblies, onboardingToday: store.onboardingToday(now()), onboardingKey: ONBOARDING } };
-    }
-    if (method === 'GET' && segments[0] === 'v1' && segments[1] === 'spend' && segments[2] && segments.length === 3) {
-      return { status: 200, body: spendFor(segments[2]) };
-    }
+  // Every POST can cost money or storage: count it against the caller before reading the body.
+  app.post('*', async (c, next) => {
+    const client = clientAddress(socketAddress(c), c.req.header('x-forwarded-for'), config.trustedProxies);
+    if (!limiter.allow(client, Date.now())) refuse('RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
+    await next();
+  });
+  app.post(
+    '*',
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) => reply(c, 400, { ok: false, code: 'BAD_REQUEST', message: 'Request body is too large.' } satisfies Refusal),
+    }),
+  );
 
-    if (method === 'POST' && path === '/v1/sponsor') {
-      const result = await sponsor.handle(await readJson(req));
-      return { status: result.ok ? 200 : httpStatusFor(result.code), body: result };
-    }
+  const health = (c: Context) => reply(c, 200, { ok: true, service: 'sponsor', docs: '/v1/policy' });
+  app.get('/', health);
+  app.get('/health', health);
 
-    // Same policy, in the request/response shape the Smart Account Kit relayer client speaks.
-    // The kit uses it when it deploys a new passkey account.
-    if (method === 'POST' && path === '/v1/relay') {
-      const body = (await readJson(req)) as Record<string, unknown>;
-      const invitation = url.searchParams.get('invitation');
-      const result = await sponsor.handle({ ...body, ...(invitation ? { invitation } : {}) });
-      if (result.ok) return { status: 200, body: { success: true, hash: result.hash, status: 'confirmed' } };
-      return {
-        status: httpStatusFor(result.code),
-        body: { success: false, message: result.message, code: result.code, hash: result.hash },
-      };
-    }
+  app.get('/v1/info', async (c) =>
+    reply(c, 200, {
+      network: config.networkPassphrase,
+      rpcUrl: config.rpcUrl,
+      sponsorAddress: deps.sponsorAddress,
+      sponsorBalanceStroops: await deps.balance(),
+      factory: config.policy.factory,
+      accountWasmHashes: config.policy.accountWasmHashes,
+      channels: config.channels,
+    }),
+  );
 
-    if (method === 'POST' && path === '/v1/invitations') {
-      const created = await createInvitation(await readJson(req), {
-        networkPassphrase: config.networkPassphrase,
-        config: config.policy,
-        catalog: deps.catalog,
-        accountKeys: deps.accountKeys,
-        store,
-        allowedOrigins: config.allowedOrigins,
-        now: now(),
-      });
-      return { status: 201, body: { ok: true, ...created } };
-    }
-    if (segments[0] === 'v1' && segments[1] === 'invitations' && segments[2]) {
-      const token = decodeURIComponent(segments[2]);
-      if (method === 'GET' && segments.length === 3) {
-        return { status: 200, body: { ok: true, ...describeInvitation(token, store, now()) } };
-      }
-      if (method === 'POST' && segments[3] === 'join' && segments.length === 4) {
-        return { status: 201, body: { ok: true, request: recordJoinRequest(token, await readJson(req), store, now()) } };
-      }
-    }
-    if (
-      method === 'GET' &&
-      segments[0] === 'v1' &&
-      segments[1] === 'assemblies' &&
-      segments[2] &&
-      segments[3] === 'join-requests' &&
-      segments.length === 4
-    ) {
-      return { status: 200, body: { ok: true, requests: store.joinRequests(segments[2]) } };
-    }
+  app.get('/v1/policy', (c) => reply(c, 200, policyView()));
 
-    return { status: 404, body: { ok: false, code: 'BAD_REQUEST', message: 'No such endpoint.' } };
-  }
+  app.get('/v1/spend', (c) => {
+    const assemblies = store.assembliesWithSpend().map((a) => {
+      const { recent: _recent, ...summary } = spendFor(a);
+      return summary;
+    });
+    return reply(c, 200, { assemblies, onboardingToday: store.onboardingToday(now()), onboardingKey: ONBOARDING });
+  });
+  app.get('/v1/spend/:assembly', (c) => reply(c, 200, spendFor(c.req.param('assembly'))));
 
-  return createServer((req, res) => {
-    void handle(req, res);
+  app.post('/v1/sponsor', async (c) => {
+    const result = await sponsor.handle(await readJson(c));
+    return reply(c, result.ok ? 200 : httpStatusFor(result.code), result);
   });
 
-  async function handle(req: IncomingMessage, res: ServerResponse) {
-    const origin = req.headers.origin;
-    const allowAll = config.allowedOrigins.includes('*');
-    if (origin && (allowAll || config.allowedOrigins.includes(origin))) {
-      res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
-      res.setHeader('Vary', 'Origin');
-    }
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Client-Name, X-Client-Version');
-    res.setHeader('Access-Control-Max-Age', '600');
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204).end();
-      return;
-    }
+  // Same policy, in the request/response shape the Smart Account Kit relayer client speaks.
+  // The kit uses it when it deploys a new passkey account.
+  app.post('/v1/relay', async (c) => {
+    const body = (await readJson(c)) as Record<string, unknown>;
+    const invitation = c.req.query('invitation');
+    const result = await sponsor.handle({ ...body, ...(invitation ? { invitation } : {}) });
+    if (result.ok) return reply(c, 200, { success: true, hash: result.hash, status: 'confirmed' });
+    return reply(c, httpStatusFor(result.code), { success: false, message: result.message, code: result.code, hash: result.hash });
+  });
 
-    const send = (status: number, body: unknown) => {
-      const text = JSON.stringify(body);
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(text);
+  app.post('/v1/invitations', async (c) => {
+    const created = await createInvitation(await readJson(c), {
+      networkPassphrase: config.networkPassphrase,
+      config: config.policy,
+      catalog: deps.catalog,
+      accountKeys: deps.accountKeys,
+      store,
+      allowedOrigins: config.allowedOrigins,
+      now: now(),
+    });
+    return reply(c, 201, { ok: true, ...created });
+  });
+  app.get('/v1/invitations/:token', (c) => reply(c, 200, { ok: true, ...describeInvitation(c.req.param('token'), store, now()) }));
+  app.post('/v1/invitations/:token/join', async (c) =>
+    reply(c, 201, { ok: true, request: recordJoinRequest(c.req.param('token'), await readJson(c), store, now()) }),
+  );
+
+  app.get('/v1/assemblies/:governor/join-requests', (c) =>
+    reply(c, 200, { ok: true, requests: store.joinRequests(c.req.param('governor')) }),
+  );
+
+  // Which transaction created, queued and executed each proposal, kept after the network
+  // node has forgotten its events.
+  app.get('/v1/assemblies/:governor/transactions', (c) =>
+    reply(c, 200, { ok: true, transactions: store.proposalTransactions(c.req.param('governor')) }),
+  );
+
+  app.notFound((c) => reply(c, 404, { ok: false, code: 'BAD_REQUEST', message: 'No such endpoint.' } satisfies Refusal));
+
+  app.onError((err, c) => {
+    if (err instanceof RefusalError) return reply(c, httpStatusFor(err.refusal.code), err.refusal);
+    const refusal: Refusal = {
+      ok: false,
+      code: 'SPONSOR_UNAVAILABLE',
+      message: err instanceof Error ? err.message : 'Unexpected error.',
     };
+    return reply(c, 503, refusal);
+  });
 
-    try {
-      if (req.method === 'POST') {
-        const client = req.socket.remoteAddress ?? 'unknown';
-        if (!limiter.allow(client, Date.now())) refuse('RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
-      }
-      const url = new URL(req.url ?? '/', 'http://localhost');
-      const { status, body } = await route(req, url);
-      send(status, body);
-    } catch (err) {
-      if (err instanceof RefusalError) {
-        send(httpStatusFor(err.refusal.code), err.refusal);
-        return;
-      }
-      const refusal: Refusal = {
-        ok: false,
-        code: 'SPONSOR_UNAVAILABLE',
-        message: err instanceof Error ? err.message : 'Unexpected error.',
-      };
-      send(503, refusal);
-    }
-  }
+  return app;
+}
+
+/** The app behind a Node HTTP server, not yet listening. */
+export function buildServer(deps: ServerDeps): ServerType {
+  return createAdaptorServer({ fetch: buildApp(deps).fetch });
 }

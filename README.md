@@ -15,7 +15,7 @@ Built for Stellar Hacks: Full Orbit, between 22 and 29 December 2026. Testnet on
 
 ## Run it
 
-Requirements: Node 22.12 or later and pnpm. Nothing else: no wallet, no keys, no Rust.
+Requirements: Node 22.13 or later and pnpm. Nothing else: no wallet, no keys, no Rust.
 
 ```bash
 git clone https://github.com/mansep12/koinon.git && cd koinon
@@ -215,11 +215,11 @@ Full comparison, including other chains: [`docs/entrega/prior-art.md`](docs/entr
 | The waiting period cannot be skipped | Row 18; `a_queued_proposal_waits_out_the_delay`, `a_passed_proposal_cannot_skip_the_queue` |
 | A proposal pays once | Row 20; `a_proposal_pays_once` |
 | No arbitrary proposals, no admin | `the_governor_has_no_generic_proposal_and_no_admin_functions`, `rules_cannot_change_after_creation` in [`contracts/tests/src/authorization.rs`](contracts/tests/src/authorization.rs) |
-| The sponsor refuses what is outside its policy | `pnpm --filter sponsor test` (57 tests, every refusal) |
+| The sponsor refuses what is outside its policy | `pnpm --filter sponsor test` (103 tests, every refusal) |
 | A passkey account can propose, vote and pay with fees sponsored | Browser test `app/e2e/flow.spec.ts`; transactions listed in [`docs/status/app.md`](docs/status/app.md) |
 
 Test counts on 22 Dec 2026: 137 contract tests (30 of them rejections), 2,768 test lines
-against 1,247 contract lines; 28 SDK tests; 57 sponsor tests; 14 app tests.
+against 1,247 contract lines; 28 SDK tests; 103 sponsor tests; 18 app tests.
 
 ## What is simulated or not done
 
@@ -278,8 +278,8 @@ and [`docs/status/app.md`](docs/status/app.md).
 | [`contracts/`](contracts) | Rust workspace: four contracts, integration tests, vendored OpenZeppelin governance |
 | [`packages/sdk/`](packages/sdk) | `assembly-sdk`: TypeScript client over Stellar RPC, typed errors |
 | [`scripts/`](scripts) | The one-command demo and the deploy script |
-| [`sponsor/`](sponsor) | Fee sponsorship service |
-| [`app/`](app) | Web app (React, Vite) |
+| [`sponsor/`](sponsor) | Fee sponsorship service (Hono, SQLite, channel accounts) |
+| [`app/`](app) | Web app (React, Vite, TanStack Query) |
 | [`deployments/`](deployments) | Testnet addresses and compiled contracts |
 | [`docs/SPEC.md`](docs/SPEC.md) | The specification the project was built to |
 | [`docs/entrega/`](docs/entrega) | Need, prior art, legal limits, with sources |
@@ -288,7 +288,7 @@ and [`docs/status/app.md`](docs/status/app.md).
 
 Versions: Stellar protocol 30, Stellar CLI 30.0.1, soroban-sdk 30.0.0,
 `@stellar/stellar-sdk` 17.4.0, OpenZeppelin `stellar-governance` 0.8.0 (vendored),
-`smart-account-kit` 0.11.1, Node 22.12 or later, pnpm 12.
+`smart-account-kit` 0.11.1, Node 22.13 or later, pnpm 12.
 
 ## Roadmap
 

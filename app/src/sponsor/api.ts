@@ -70,6 +70,15 @@ export type InvitationProof =
   | { type: 'ed25519'; signature: string }
   | { type: 'webauthn'; authenticatorData: string; clientDataJSON: string; signature: string };
 
+/** A transaction the sponsor recorded for one step of a proposal. */
+export interface ProposalTransaction {
+  /** Proposal id, hex. */
+  proposal: string;
+  step: 'created' | 'queued' | 'executed';
+  hash: string;
+  ledger: number;
+}
+
 export interface JoinRequest {
   assembly: string;
   address: string;
@@ -154,6 +163,10 @@ export const sponsorApi = {
   },
   joinRequests(assembly: string) {
     return request<{ requests: JoinRequest[] }>(`/v1/assemblies/${assembly}/join-requests`);
+  },
+  /** Which transaction created, queued and executed each proposal, kept after the node forgets its events. */
+  proposalTransactions(assembly: string) {
+    return request<{ transactions: ProposalTransaction[] }>(`/v1/assemblies/${assembly}/transactions`);
   },
   relayUrl(invitation?: string) {
     return `${config.sponsorUrl}/v1/relay${invitation ? `?invitation=${encodeURIComponent(invitation)}` : ''}`;

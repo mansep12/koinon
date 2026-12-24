@@ -62,7 +62,7 @@ about thirty seconds of delay); document realistic values (for example 3 days an
 - **Fee sponsorship with abuse control**: our own small service, described in section 6.
 
 Pinned versions (hackathon resources tab): Protocol 30, Stellar CLI 30.0.1, Soroban Rust
-SDK 30.0.0, `@stellar/stellar-sdk` 17.4.0, Node >= 22.12. Use Stellar RPC, not Horizon,
+SDK 30.0.0, `@stellar/stellar-sdk` 17.4.0, Node >= 22.13. Use Stellar RPC, not Horizon,
 wherever possible (Horizon is in maintenance mode).
 
 ## 4. Repository layout and ownership

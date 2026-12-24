@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { chain } from '../chain';
 import type { Assembly, Clock, TokenInfo } from '../chain/types';
 import { myAssemblies, sentTxs } from './local';
 import type { TxRef } from '../chain/types';
-import { useAsync } from './useAsync';
+import { queries } from './queries';
 
 export interface AssemblyData {
   assembly: Assembly;
@@ -10,17 +11,31 @@ export interface AssemblyData {
   clock: Clock;
 }
 
-/** The assembly, its currency and the chain's clock, refreshed while the page is open. */
+/**
+ * The assembly, its currency and the chain's clock, refreshed while the page is open.
+ * Three reads, each shared with every other page that makes it; `data` exists once all
+ * three have answered. `refreshMs` of 0 reads once.
+ */
 export function useAssembly(governor: string, refreshMs = 8000) {
-  return useAsync<AssemblyData>(
-    async () => {
-      const assembly = await chain.getAssembly(governor);
-      const [token, clock] = await Promise.all([chain.tokenInfo(assembly.token), chain.clock()]);
-      return { assembly, token, clock };
+  const refetchInterval = refreshMs || false;
+  const assembly = useQuery({ ...queries.assembly(governor), refetchInterval });
+  const token = useQuery(queries.token(assembly.data?.token));
+  const clock = useQuery({ ...queries.clock(), enabled: !!governor, refetchInterval });
+
+  const data: AssemblyData | undefined =
+    assembly.data && token.data && clock.data ? { assembly: assembly.data, token: token.data, clock: clock.data } : undefined;
+  return {
+    data,
+    error: assembly.error ?? token.error ?? clock.error,
+    /** True only before the first answer; refreshes keep showing the previous data. */
+    isLoading: assembly.isLoading || token.isLoading || clock.isLoading,
+    refetch: () => {
+      void assembly.refetch();
+      void clock.refetch();
+      // The token is read once; it is asked for again only if that read failed.
+      if (token.isError) void token.refetch();
     },
-    [governor],
-    refreshMs,
-  );
+  };
 }
 
 /** Remember a transaction this browser sent, for the "how to verify" page. */

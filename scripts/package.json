@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Deploy and one-command demo for the community treasury contracts (testnet only).",
   "license": "MIT",
-  "engines": { "node": ">=22.12" },
+  "engines": { "node": ">=22.13" },
   "scripts": {
     "demo": "tsx src/demo.ts",
     "deploy": "tsx src/demo.ts --redeploy",

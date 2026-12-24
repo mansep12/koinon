@@ -13,7 +13,7 @@ Specification: [`docs/SPEC.md`](docs/SPEC.md).
 
 | Tool | Version | Needed for |
 |---|---|---|
-| Node | 22.12 or later | everything in TypeScript |
+| Node | 22.13 or later | everything in TypeScript |
 | pnpm | 12 | install and scripts |
 | Rust | 1.100.1 (pinned in `contracts/rust-toolchain.toml`) | contract tests only |
 | Stellar CLI | 30.0.1 | rebuilding the contracts only |
@@ -30,7 +30,7 @@ Run from the repository root.
 | `pnpm install` | Installs every workspace package | npm registry | under 1 min |
 | `pnpm demo` | Full flow and 17 refusals on testnet; prints a PASS/FAIL table; exits non-zero on failure; writes `demo-output/latest.json` | Stellar testnet RPC, friendbot | about 216 s |
 | `pnpm run test:contracts` | `cargo test` in `contracts/`: 137 tests | crates.io on first run | a few minutes on first run |
-| `pnpm run test:ts` | SDK (28), sponsor (57) and app (14) unit tests | none | under 1 min |
+| `pnpm run test:ts` | SDK (28), sponsor (103) and app (18) unit tests | none | under 1 min |
 | `pnpm run typecheck` | Type-checks every TypeScript package | none | under 1 min |
 | `pnpm dev:sponsor` | Starts the sponsor on port 8787 | Stellar testnet | stays running |
 | `pnpm dev:app:testnet` | Starts the app on port 5173 against testnet; needs the sponsor | Stellar testnet | stays running |

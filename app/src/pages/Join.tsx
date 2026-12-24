@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { chain } from '../chain';
@@ -8,35 +9,32 @@ import { useI18n } from '../i18n';
 import { shortAddress } from '../lib/format';
 import { invites } from '../lib/invites';
 import { aliases } from '../lib/local';
+import { afterWrite, queries } from '../lib/queries';
 import { rememberAssembly } from '../lib/useAssembly';
-import { useAsync } from '../lib/useAsync';
 import { useSession } from '../wallet/session';
 
 export default function Join() {
   const { token = '' } = useParams();
   const { t, explain } = useI18n();
   const { signer, ready } = useSession();
+  const queryClient = useQueryClient();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const info = useAsync(async () => {
-    const status = await invites.status(token);
-    if (!status.valid) return { status, assembly: null };
-    return { status, assembly: await chain.getAssembly(status.assembly) };
-  }, [token]);
-  const governor = info.data?.status.assembly ?? '';
-  const member = useAsync(
-    () => (signer && governor ? chain.isMember(governor, signer.address) : Promise.resolve(false)),
-    [governor, signer?.address],
-  );
+  const invitation = useQuery(queries.invitation(token));
+  // An invitation that is not valid names no assembly to read.
+  const governor = invitation.data?.valid ? invitation.data.assembly : '';
+  const info = useQuery(queries.assembly(governor));
+  const member = useQuery(queries.isMember(governor, signer?.address));
 
   const ask = async (address: string) => {
     setBusy(true);
     setError(null);
     try {
       await invites.join(token, address, aliases.get(address) ?? shortAddress(address));
-      if (info.data?.assembly) rememberAssembly(governor, info.data.assembly.name);
+      if (info.data) rememberAssembly(governor, info.data.name);
+      afterWrite.joinRequest(queryClient, governor);
       setSent(true);
     } catch (err) {
       setError(explain(err));
@@ -45,14 +43,14 @@ export default function Join() {
     }
   };
 
-  if (info.loading || !ready) {
+  if (invitation.isLoading || info.isLoading || !ready) {
     return (
       <Page>
         <Skeleton lines={4} />
       </Page>
     );
   }
-  if (info.error || !info.data?.assembly) {
+  if (!info.data) {
     return (
       <Page>
         <div className="stack-s">
@@ -66,7 +64,7 @@ export default function Join() {
     );
   }
 
-  const assembly = info.data.assembly;
+  const assembly = info.data;
   return (
     <Page>
       <div className="stack-s">

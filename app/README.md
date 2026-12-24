@@ -114,5 +114,6 @@ Nothing has been deployed. The app is a static site:
 - Names of people are typed by themselves, kept by the sponsor service or in the browser,
   and never verified.
 - Transaction hashes on the proposal page come from the RPC node's recent events (about a
-  week). Older proposals show their data without the hashes.
+  week). For older proposals the app asks the sponsor service, which records them while
+  the node has them. A proposal the sponsor never saw shows its data without the hashes.
 - The JavaScript bundle is about 330 kB gzipped, most of it the Stellar SDK.

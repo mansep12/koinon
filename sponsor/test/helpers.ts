@@ -97,12 +97,19 @@ export class FakeNetwork implements Network {
   simulationError: { message: string; contractError?: number } | null = null;
   sent = 0;
   simulated = 0;
+  /** Most transactions that were on their way at the same time. */
+  peak = 0;
+  private flying = 0;
   /** Optional delay to observe ordering. */
   delayMs = 0;
   log: string[] = [];
 
-  async simulate(func: xdr.HostFunction): Promise<Simulation> {
+  /** Resource fee margin asked for each simulation, in order. */
+  margins: bigint[] = [];
+
+  async simulate(func: xdr.HostFunction, _auth: xdr.SorobanAuthorizationEntry[] = [], resourceFeeMargin = 1n): Promise<Simulation> {
     this.simulated += 1;
+    this.margins.push(resourceFeeMargin);
     const label = func.type === 'hostFunctionTypeInvokeContract' ? func.invokeContract.functionName.toString() : 'create';
     if (this.simulationError) return { ok: false, ...this.simulationError };
     const fee = this.fee;
@@ -112,7 +119,10 @@ export class FakeNetwork implements Network {
       feeStroops: fee,
       send: async (): Promise<SendOutcome> => {
         this.log.push(`start:${label}`);
+        this.flying += 1;
+        this.peak = Math.max(this.peak, this.flying);
         if (this.delayMs) await new Promise((r) => setTimeout(r, this.delayMs));
+        this.flying -= 1;
         this.log.push(`end:${label}`);
         if (outcome === 'throw') throw new Error('RPC connection reset');
         if (outcome === 'not_sent') return { status: 'not_sent', message: 'TRY_AGAIN_LATER' };

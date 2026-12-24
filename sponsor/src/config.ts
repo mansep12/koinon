@@ -22,6 +22,13 @@ export interface Config {
   allowedOrigins: string[];
   /** Requests per minute per client address on the paying endpoints. */
   rateLimitPerMinute: number;
+  /**
+   * Reverse proxies between the internet and this service that add the caller's address to
+   * `X-Forwarded-For`. 0 means clients connect directly and the header is ignored.
+   */
+  trustedProxies: number;
+  /** Channel accounts: how many transactions can be on their way at the same time. */
+  channels: number;
   deploymentsFile: string;
   policy: PolicyConfig;
 }
@@ -51,6 +58,15 @@ function list(name: string, fallback: string): string[] {
     .filter(Boolean);
 }
 
+/** One createAccount operation per channel must fit in a single transaction. */
+const MAX_CHANNELS = 50;
+
+function channelCount(): number {
+  const n = int('SPONSOR_CHANNELS', 4);
+  if (n < 1 || n > MAX_CHANNELS) throw new Error(`SPONSOR_CHANNELS must be between 1 and ${MAX_CHANNELS}`);
+  return n;
+}
+
 export function loadConfig(): Config {
   loadEnvFiles();
   const networkPassphrase = process.env.STELLAR_NETWORK_PASSPHRASE ?? TESTNET_PASSPHRASE;
@@ -67,6 +83,8 @@ export function loadConfig(): Config {
     dataDir: resolve(packageDir, process.env.SPONSOR_DATA_DIR ?? 'data'),
     allowedOrigins: list('SPONSOR_ALLOWED_ORIGINS', '*'),
     rateLimitPerMinute: int('SPONSOR_RATE_LIMIT_PER_MINUTE', 60),
+    trustedProxies: int('SPONSOR_TRUSTED_PROXIES', 0),
+    channels: channelCount(),
     deploymentsFile,
     policy: {
       limits: {

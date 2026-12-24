@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { brand } from '../brand';
 import { chain } from '../chain';
@@ -7,45 +8,45 @@ import { Footer, ModeBar, TopBar } from '../components/Shell';
 import { Route, Sign, Skeleton, StageLabel, Tally, TxLink } from '../components/bits';
 import { useI18n } from '../i18n';
 import { myAssemblies } from '../lib/local';
+import { queries } from '../lib/queries';
 import { TONE, stageOf } from '../lib/stage';
-import { useAsync, useNow } from '../lib/useAsync';
+import { useAssembly } from '../lib/useAssembly';
+import { useNow } from '../lib/useNow';
 
 /** The showcase: one proposal of a real assembly, readable without signing in to anything. */
 function Exhibit() {
   const { t, lang } = useI18n();
   const now = useNow();
-  const { data, error, loading } = useAsync(async () => {
-    const governor = await chain.showcase();
-    if (!governor) return null;
-    const [assembly, proposals, clock] = await Promise.all([
-      chain.getAssembly(governor),
-      chain.listProposals(governor),
-      chain.clock(),
-    ]);
-    const token = await chain.tokenInfo(assembly.token);
-    // Prefer a payment that went all the way; otherwise whatever is newest.
-    const picked = proposals.find((p) => p.kind === 'payment' && p.state === 'Executed') ?? proposals[0] ?? null;
-    // The list carries no transaction hashes; reading the one proposal again looks them up.
-    const proposal = picked ? await chain.getProposal(governor, picked.id).catch(() => picked) : null;
-    return { governor, assembly, proposal, token, clock };
-  }, []);
+  const showcase = useQuery(queries.showcase());
+  const governor = showcase.data ?? '';
+  const base = useAssembly(governor, 0);
+  const proposals = useQuery(queries.proposals(governor));
+  // Prefer a payment that went all the way; otherwise whatever is newest.
+  const picked = proposals.data?.find((p) => p.kind === 'payment' && p.state === 'Executed') ?? proposals.data?.[0];
+  // The list carries no transaction hashes; reading the one proposal again looks them up.
+  const detail = useQuery(queries.proposal(governor, picked?.id ?? ''));
+  const proposal = detail.data ?? (detail.error ? picked : undefined);
 
-  if (loading) {
-    return (
-      <div className="exhibit-card">
-        <Skeleton lines={4} />
-      </div>
-    );
-  }
-  if (error || !data || !data.proposal) {
+  const data = base.data;
+  const failed = (showcase.error && !governor) || (base.error && !data) || (proposals.error && !proposals.data);
+  // No showcase assembly, or one without proposals.
+  const empty = showcase.data === null || (proposals.data && !picked);
+  if (failed || empty) {
     return (
       <div className="exhibit-card">
         <p className="muted">{t('landing.showcase.none')}</p>
       </div>
     );
   }
+  if (!data || !proposal) {
+    return (
+      <div className="exhibit-card">
+        <Skeleton lines={4} />
+      </div>
+    );
+  }
 
-  const { governor, assembly, proposal, token, clock } = data;
+  const { assembly, token, clock } = data;
   const stage = stageOf(proposal, clock, now);
   const sign = signContent(proposal, token, lang, t);
   return (
@@ -81,7 +82,7 @@ function Exhibit() {
 
 export default function Landing() {
   const { t, lang } = useI18n();
-  const showcase = useAsync(() => chain.showcase(), []);
+  const showcase = useQuery(queries.showcase());
   const mine = myAssemblies.list(chain.mode);
   const steps = [
     { tone: 'white', n: '1', title: t('landing.how.1.t'), body: t('landing.how.1.d') },

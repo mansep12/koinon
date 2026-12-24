@@ -1,6 +1,6 @@
 import type { xdr } from '@stellar/stellar-sdk';
-import { decodeRequest } from './decode.ts';
-import { type Catalog, type Charge, type PolicyConfig, assertBudgetRoom, evaluate } from './policy.ts';
+import { type Decoded, decodeRequest, signerOf } from './decode.ts';
+import { type Catalog, type Hold, PARALLEL_FUNCTIONS, PARALLEL_RESOURCE_FEE_MARGIN, type PolicyConfig, commit, evaluate, release, releaseInvitationUse } from './policy.ts';
 import type { Store } from './store.ts';
 import { RefusalError, type Refusal, type SponsorRequest, type SponsorResult, refuse } from './types.ts';
 
@@ -16,7 +16,11 @@ export type SendOutcome =
 
 /** The part of the service that talks to the network. Faked in tests. */
 export interface Network {
-  simulate(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Simulation>;
+  /**
+   * `resourceFeeMargin` multiplies the resource fee offered. The network refunds what is not
+   * used; `feeStroops` in the answer is the most that can be charged, margin included.
+   */
+  simulate(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], resourceFeeMargin?: bigint): Promise<Simulation>;
 }
 
 export interface SponsorDeps {
@@ -28,30 +32,61 @@ export interface SponsorDeps {
   now?: () => Date;
 }
 
+/**
+ * Requests in the same lane are sent one after another, in arrival order; lanes run at the
+ * same time. Whatever is second in a lane is simulated against the result of the first, so
+ * a repeated or conflicting request is refused before it costs a fee instead of failing on
+ * chain.
+ *  - A vote: one lane per voter and assembly. Members vote at the same time.
+ *  - Any other call: one lane per contract. See PARALLEL_FUNCTIONS for why.
+ *  - A new account: one lane per account. Different people join at the same time.
+ */
+function laneOf(decoded: Decoded): string {
+  if (decoded.kind === 'create') return decoded.newAddress;
+  if (PARALLEL_FUNCTIONS.includes(decoded.fn)) {
+    const signer = decoded.auth.map(signerOf).find((s) => s !== null);
+    if (signer) return `${decoded.contract}|${signer}`;
+  }
+  return decoded.contract;
+}
+
 export class Sponsor {
-  /** One transaction at a time: the sponsor account has a single sequence number. */
-  private queue: Promise<unknown> = Promise.resolve();
+  /** Tail of each lane's queue. Different lanes run at the same time. */
+  private readonly lanes = new Map<string, Promise<unknown>>();
 
   constructor(private readonly deps: SponsorDeps) {}
 
-  handle(body: unknown): Promise<SponsorResult> {
-    const run = this.queue.then(() => this.handleNow(body));
-    this.queue = run.catch(() => undefined);
+  async handle(body: unknown): Promise<SponsorResult> {
+    let decoded: Decoded;
+    let invitation: string | undefined;
+    try {
+      decoded = decodeRequest(body, this.deps.networkPassphrase);
+      const given = (body as SponsorRequest).invitation;
+      if (given !== undefined && typeof given !== 'string') refuse('BAD_REQUEST', '`invitation` must be a string.');
+      invitation = given;
+    } catch (err) {
+      return asRefusal(err);
+    }
+
+    const lane = laneOf(decoded);
+    const run = (this.lanes.get(lane) ?? Promise.resolve()).then(() => this.handleNow(decoded, invitation));
+    const tail = run.catch(() => undefined);
+    this.lanes.set(lane, tail);
+    void tail.then(() => {
+      if (this.lanes.get(lane) === tail) this.lanes.delete(lane);
+    });
     return run;
   }
 
-  private async handleNow(body: unknown): Promise<SponsorResult> {
-    const { config, catalog, store, network, networkPassphrase } = this.deps;
+  private async handleNow(decoded: Decoded, invitation: string | undefined): Promise<SponsorResult> {
+    const { config, catalog, store, network } = this.deps;
     const now = (this.deps.now ?? (() => new Date()))();
     try {
-      const decoded = decodeRequest(body, networkPassphrase);
-      const invitation = (body as SponsorRequest).invitation;
-      if (invitation !== undefined && typeof invitation !== 'string') {
-        refuse('BAD_REQUEST', '`invitation` must be a string.');
-      }
+      // A first look at the caps, so most refusals cost no network call.
       const charge = await evaluate(decoded, invitation, { config, catalog, store, now });
 
-      const sim = await network.simulate(decoded.func, decoded.auth);
+      const margin = decoded.kind === 'call' && PARALLEL_FUNCTIONS.includes(decoded.fn) ? PARALLEL_RESOURCE_FEE_MARGIN : 1n;
+      const sim = await network.simulate(decoded.func, decoded.auth, margin);
       if (!sim.ok) {
         refuse('SIMULATION_FAILED', sim.message, { contractError: sim.contractError });
       }
@@ -60,64 +95,49 @@ export class Sponsor {
           detail: { feeStroops: sim.feeStroops.toString(), limitStroops: config.limits.maxFeeStroops.toString() },
         });
       }
-      assertBudgetRoom(store, config, charge.assembly, now, sim.feeStroops);
 
-      return await this.pay(charge, sim.feeStroops, sim.send, now);
+      // The check that counts: caps are verified and taken in one step, with the real fee.
+      const hold = commit(charge, sim.feeStroops, { config, store, now });
+      return await this.pay(hold, sim.send, now);
     } catch (err) {
-      if (err instanceof RefusalError) return err.refusal;
-      const message = err instanceof Error ? err.message : String(err);
-      return { ok: false, code: 'SPONSOR_UNAVAILABLE', message } satisfies Refusal;
+      return asRefusal(err);
     }
   }
 
-  /** Reserve the caps, send, then settle with what the network actually charged. */
-  private async pay(charge: Charge, fee: bigint, send: () => Promise<SendOutcome>, now: Date): Promise<SponsorResult> {
+  /** Send, then settle with what the network actually charged. */
+  private async pay(hold: Hold, send: () => Promise<SendOutcome>, now: Date): Promise<SponsorResult> {
     const { store } = this.deps;
-    store.reserve(charge.assembly, fee, now);
-    if (charge.member) store.countMemberOp(charge.assembly, charge.member, now);
-    if (charge.onboarding) store.countOnboarding(now);
-    if (charge.invitationHash && charge.createdAddress) {
-      store.markInvitationUsed(charge.invitationHash, charge.createdAddress);
-    }
-
-    const release = () => {
-      store.settle(charge.assembly, fee, 0n, now);
-      if (charge.member) store.uncountMemberOp(charge.assembly, charge.member, now);
-      if (charge.onboarding) store.countOnboarding(now, -1);
-      if (charge.invitationHash && charge.createdAddress) {
-        store.unmarkInvitationUsed(charge.invitationHash, charge.createdAddress);
-      }
-    };
+    const { charge } = hold;
 
     let outcome: SendOutcome;
     try {
       outcome = await send();
     } catch (err) {
-      release();
+      release(hold, { store, now });
       throw err;
     }
 
     if (outcome.status === 'not_sent') {
-      release();
+      release(hold, { store, now });
       return { ok: false, code: 'SPONSOR_UNAVAILABLE', message: outcome.message };
     }
 
     // The network took a fee whether the call succeeded or not: account for it either way.
-    store.settle(charge.assembly, fee, outcome.feeCharged, now);
-    store.appendLog({
-      at: now.toISOString(),
-      assembly: charge.assembly,
-      member: charge.member,
-      action: charge.action,
-      hash: outcome.hash,
-      feeStroops: outcome.feeCharged.toString(),
-      outcome: outcome.status === 'success' ? 'paid' : 'failed_on_chain',
+    store.transaction(() => {
+      store.settle(charge.assembly, hold.feeStroops, outcome.feeCharged, now);
+      store.appendLog({
+        at: now.toISOString(),
+        assembly: charge.assembly,
+        member: charge.member,
+        action: charge.action,
+        hash: outcome.hash,
+        feeStroops: outcome.feeCharged.toString(),
+        outcome: outcome.status === 'success' ? 'paid' : 'failed_on_chain',
+      });
+      if (outcome.status === 'failed') releaseInvitationUse(hold, store);
     });
 
     if (outcome.status === 'failed') {
-      if (charge.invitationHash && charge.createdAddress) {
-        store.unmarkInvitationUsed(charge.invitationHash, charge.createdAddress);
-      }
       return {
         ok: false,
         code: 'TX_FAILED',
@@ -136,4 +156,9 @@ export class Sponsor {
       createdAddress: charge.createdAddress ?? undefined,
     };
   }
+}
+
+function asRefusal(err: unknown): Refusal {
+  if (err instanceof RefusalError) return err.refusal;
+  return { ok: false, code: 'SPONSOR_UNAVAILABLE', message: err instanceof Error ? err.message : String(err) };
 }

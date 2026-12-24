@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { chain } from '../chain';
@@ -9,11 +10,10 @@ import { Busy, Footer, ModeBar, TopBar } from '../components/Shell';
 import { LoadError, Notice, Sign, Skeleton, Who } from '../components/bits';
 import { useI18n } from '../i18n';
 import { formatAmount, formatDuration, stroopsToXlm } from '../lib/format';
-import { invites } from '../lib/invites';
 import { aliases } from '../lib/local';
+import { afterWrite, queries } from '../lib/queries';
 import { recordTx, rememberAssembly, useAssembly } from '../lib/useAssembly';
-import { useAsync, useNow } from '../lib/useAsync';
-import { sponsorApi } from '../sponsor/api';
+import { useNow } from '../lib/useNow';
 import { useSession } from '../wallet/session';
 
 const VOTING: Proposal['state'][] = ['Active', 'Pending'];
@@ -23,25 +23,13 @@ export default function Home() {
   const { governor = '' } = useParams();
   const { t, lang, explain } = useI18n();
   const { signer } = useSession();
+  const queryClient = useQueryClient();
   const now = useNow();
   const base = useAssembly(governor);
-  const proposals = useAsync(() => chain.listProposals(governor), [governor], 8000);
-  const members = useAsync(() => chain.listMembers(governor), [governor], 15000);
-  const requests = useAsync(
-    async () => {
-      const notes = await invites.requests(governor).catch(() => []);
-      // The name someone gave when asking to join is the only name the others have for them.
-      for (const note of notes) if (!aliases.get(note.address)) aliases.set(note.address, note.alias);
-      return notes;
-    },
-    [governor],
-    20000,
-  );
-  const spend = useAsync(
-    () => (chain.mode === 'testnet' ? sponsorApi.spend(governor).catch(() => null) : Promise.resolve(null)),
-    [governor],
-    30000,
-  );
+  const proposals = useQuery({ ...queries.proposals(governor), refetchInterval: 8000 });
+  const members = useQuery({ ...queries.members(governor), refetchInterval: 15000 });
+  const requests = useQuery({ ...queries.joinRequests(governor), refetchInterval: 20000 });
+  const spend = useQuery({ ...queries.spend(governor), refetchInterval: 30000 });
   const [funding, setFunding] = useState(false);
   const [flash, setFlash] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -53,7 +41,7 @@ export default function Home() {
         </header>
         <main>
           <div className="wrap page">
-            <LoadError error={base.error} retry={base.reload} />
+            <LoadError error={base.error} retry={base.refetch} />
           </div>
         </main>
       </div>
@@ -74,7 +62,7 @@ export default function Home() {
         kind: 'ok',
         text: t('home.funded', { amount: formatAmount(amount, data?.token.decimals ?? 7, lang), symbol: data?.token.symbol ?? '' }),
       });
-      base.reload();
+      afterWrite.fund(queryClient, governor);
     } catch (err) {
       setFlash({ kind: 'error', text: explain(err) });
     } finally {
@@ -151,10 +139,10 @@ export default function Home() {
 
           <div className="home-cols">
             <div className="stack" style={{ gap: '2rem' }}>
-              {proposals.loading ? (
+              {proposals.isLoading ? (
                 <Skeleton lines={4} />
               ) : proposals.error && !proposals.data ? (
-                <LoadError error={proposals.error} retry={proposals.reload} />
+                <LoadError error={proposals.error} retry={() => void proposals.refetch()} />
               ) : list.length === 0 ? (
                 <div className="empty">
                   <h2>{t('home.empty.title')}</h2>
@@ -303,7 +291,7 @@ export default function Home() {
                     </p>
                   </>
                 ) : (
-                  <p className="muted">{spend.loading ? t('common.loading') : t('err.sponsor.SPONSOR_UNAVAILABLE')}</p>
+                  <p className="muted">{spend.isLoading ? t('common.loading') : t('err.sponsor.SPONSOR_UNAVAILABLE')}</p>
                 )}
               </section>
 

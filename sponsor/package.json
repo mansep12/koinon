@@ -4,15 +4,19 @@
   "private": true,
   "type": "module",
   "description": "Fee sponsorship service: pays network fees for assembly members under an auditable policy.",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
-    "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
+    "dev": "tsx watch --disable-warning=ExperimentalWarning src/main.ts",
+    "start": "tsx --disable-warning=ExperimentalWarning src/main.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "17.4.0"
+    "@hono/node-server": "^2.1.13",
+    "@stellar/stellar-sdk": "17.4.0",
+    "hono": "^5.0.5"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

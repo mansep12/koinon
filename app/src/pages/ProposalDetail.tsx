@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { chain } from '../chain';
@@ -9,26 +10,22 @@ import { CopyButton, LoadError, Notice, Route, Sign, Skeleton, StageLabel, Tally
 import { type MessageKey, useI18n } from '../i18n';
 import { formatAmount } from '../lib/format';
 import { aliases, sentTxs } from '../lib/local';
+import { afterWrite, queries } from '../lib/queries';
 import { TONE, stageOf } from '../lib/stage';
 import { recordTx, useAssembly } from '../lib/useAssembly';
-import { useAsync, useNow } from '../lib/useAsync';
+import { useNow } from '../lib/useNow';
 import { useSession } from '../wallet/session';
 
 export default function ProposalDetail() {
   const { governor = '', id = '' } = useParams();
   const { t, lang, explain } = useI18n();
   const { signer } = useSession();
+  const queryClient = useQueryClient();
   const now = useNow();
   const base = useAssembly(governor, 5000);
-  const proposal = useAsync(() => chain.getProposal(governor, id), [governor, id], 5000);
-  const voted = useAsync(
-    () => (signer ? chain.hasVoted(governor, id, signer.address) : Promise.resolve(false)),
-    [governor, id, signer?.address],
-  );
-  const member = useAsync(
-    () => (signer ? chain.isMember(governor, signer.address) : Promise.resolve(false)),
-    [governor, signer?.address],
-  );
+  const proposal = useQuery({ ...queries.proposal(governor, id), refetchInterval: 5000 });
+  const voted = useQuery(queries.hasVoted(governor, id, signer?.address));
+  const member = useQuery(queries.isMember(governor, signer?.address));
   const [busy, setBusy] = useState<Support | 'queue' | 'execute' | null>(null);
   const [flash, setFlash] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [justVoted, setJustVoted] = useState(false);
@@ -83,12 +80,10 @@ export default function ProposalDetail() {
         setJustVoted(true);
       }
       if (done) setFlash({ kind: 'ok', text: done });
-      proposal.reload();
-      base.reload();
-      voted.reload();
+      afterWrite[what === 'queue' || what === 'execute' ? what : 'vote'](queryClient, governor, id);
     } catch (err) {
       setFlash({ kind: 'error', text: explain(err) });
-      proposal.reload();
+      afterWrite.refused(queryClient, governor, id);
     } finally {
       setBusy(null);
     }
@@ -98,7 +93,7 @@ export default function ProposalDetail() {
     return (
       <Page>
         <BackLink to={`/a/${governor}`}>{t('common.back')}</BackLink>
-        <LoadError error={proposal.error ?? base.error} retry={() => (proposal.reload(), base.reload())} />
+        <LoadError error={proposal.error ?? base.error} retry={() => (void proposal.refetch(), base.refetch())} />
       </Page>
     );
   }

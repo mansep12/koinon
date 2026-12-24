@@ -178,22 +178,26 @@ export async function createInvitation(
     refuse('INVITATION_PROOF_INVALID', 'The invitation is not signed by the member account it names.');
   }
 
-  if (store.invitationsCreatedToday(r.assembly, r.inviter, now) >= INVITATIONS_PER_INVITER_PER_DAY) {
-    refuse('DAILY_CAP', `A member can create ${INVITATIONS_PER_INVITER_PER_DAY} invitations per day.`);
-  }
-
   const token = randomBytes(18).toString('base64url');
   const record = {
-    assembly: r.assembly,
-    inviter: r.inviter,
+    assembly: request.assembly,
+    inviter: request.inviter,
     createdAt: now.toISOString(),
-    expiresAt: r.expiresAt,
+    expiresAt: request.expiresAt,
     maxUses,
     usedBy: [],
   };
-  store.putInvitation(hashToken(token), record);
-  store.markProofUsed(proofId, now);
-  return { token, assembly: r.assembly, expiresAt: r.expiresAt, maxUses };
+  // Checked and written in one step: two requests with the same proof cannot both get here.
+  store.transaction(() => {
+    if (store.invitationsCreatedToday(request.assembly, request.inviter, now) >= INVITATIONS_PER_INVITER_PER_DAY) {
+      refuse('DAILY_CAP', `A member can create ${INVITATIONS_PER_INVITER_PER_DAY} invitations per day.`);
+    }
+    if (!store.claimProof(proofId, request.expiresAt, now)) {
+      refuse('INVITATION_PROOF_INVALID', 'This proof was already used. Sign a new one.');
+    }
+    store.putInvitation(hashToken(token), record);
+  });
+  return { token, assembly: request.assembly, expiresAt: request.expiresAt, maxUses };
 }
 
 /** What anyone holding the link may know about an invitation. */

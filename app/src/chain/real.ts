@@ -13,7 +13,8 @@ import {
 } from 'assembly-sdk';
 import { config } from '../config';
 import { ContractRejection, invokeSponsored } from '../lib/invoke';
-import { SponsorRefusal, type Sponsored } from '../sponsor/api';
+import { fillTransactions, lacksTransactions } from './recorded';
+import { type ProposalTransaction, SponsorRefusal, type Sponsored, sponsorApi } from '../sponsor/api';
 import type { Signer } from '../wallet/types';
 import {
   type Assembly,
@@ -42,6 +43,26 @@ const deploymentFiles = import.meta.glob<Deployment>('../../../deployments/testn
   import: 'default',
 });
 const deployment: Deployment | undefined = Object.values(deploymentFiles)[0];
+
+const RECORD_FRESH_MS = 30_000;
+const records = new Map<string, { at: number; rows: Promise<ProposalTransaction[]> }>();
+
+/** What the sponsor recorded for an assembly, asked for at most every half minute. No answer reads as nothing recorded. */
+function recordedTransactions(governor: string): Promise<ProposalTransaction[]> {
+  const kept = records.get(governor);
+  if (kept && Date.now() - kept.at < RECORD_FRESH_MS) return kept.rows;
+  const rows = sponsorApi
+    .proposalTransactions(governor)
+    .then((r) => r.transactions)
+    .catch(() => []);
+  records.set(governor, { at: Date.now(), rows });
+  return rows;
+}
+
+async function withRecordedTransactions(governor: string, proposal: SdkProposal): Promise<SdkProposal> {
+  if (!lacksTransactions(proposal)) return proposal;
+  return fillTransactions(proposal, await recordedTransactions(governor));
+}
 
 const NATIVE_TOKEN = Asset.native().contractId(config.networkPassphrase);
 const FUND_AMOUNT = 1_000n * 10_000_000n;
@@ -182,8 +203,9 @@ export function createRealClient(): ChainClient {
 
     async getProposal(governor, id) {
       const [assembly, proposal] = await Promise.all([addressesOf(governor), read(() => reader.getProposal(governor, id))]);
-      // Transaction hashes come from the node's recent events; older ones are simply absent.
-      return view(await reader.withTransactions(assembly, proposal).catch(() => proposal));
+      // Transaction hashes come from the node's recent events. The node keeps about a week
+      // of them; for anything older, the sponsor's record is asked.
+      return view(await withRecordedTransactions(governor, await reader.withTransactions(assembly, proposal).catch(() => proposal)));
     },
 
     hasVoted(governor, id, address) {

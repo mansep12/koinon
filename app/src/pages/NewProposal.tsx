@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { chain } from '../chain';
@@ -7,8 +8,8 @@ import { LoadError, Notice, Skeleton } from '../components/bits';
 import { useI18n } from '../i18n';
 import { formatAmount, formatDuration, isAddress, parseAmount, shortAddress } from '../lib/format';
 import { aliases } from '../lib/local';
+import { afterWrite, queries } from '../lib/queries';
 import { REASON_MAX, recordTx, useAssembly } from '../lib/useAssembly';
-import { useAsync } from '../lib/useAsync';
 import { useSession } from '../wallet/session';
 
 type Errors = Partial<Record<'reason' | 'recipient' | 'amount' | 'member', string>>;
@@ -19,8 +20,9 @@ export default function NewProposal() {
   const { t, lang, explain } = useI18n();
   const { signer, ready } = useSession();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const base = useAssembly(governor);
-  const members = useAsync(() => chain.listMembers(governor), [governor]);
+  const members = useQuery(queries.members(governor));
 
   const prefilled = params.get('miembro') ?? '';
   const prefilledName = params.get('nombre') ?? '';
@@ -70,6 +72,7 @@ export default function NewProposal() {
             ? await chain.proposeAddMember(governor, signer, { member: member.trim(), reason: text })
             : await chain.proposeRemoveMember(governor, signer, { member, reason: text });
       recordTx(governor, result.tx, `propose:${result.proposalId}`);
+      afterWrite.propose(queryClient, governor);
       navigate(`/a/${governor}/p/${result.proposalId}`);
     } catch (err) {
       setFailure(explain(err));
@@ -95,8 +98,8 @@ export default function NewProposal() {
       <h1>{t('new.title')}</h1>
 
       {base.error && !data ? (
-        <LoadError error={base.error} retry={base.reload} />
-      ) : !ready || !data || members.loading ? (
+        <LoadError error={base.error} retry={base.refetch} />
+      ) : !ready || !data || members.isLoading ? (
         <Skeleton lines={4} />
       ) : !isMember ? (
         <Notice kind="info">{t('new.needMember')}</Notice>

@@ -101,6 +101,43 @@ On first start the sponsor creates its own key in `sponsor/data/sponsor-key.json
    overflow of the same card on screens of 375 px and narrower (English, simulated mode)
    and at 320 px in testnet mode.
 
+### Sponsor with channel accounts, 24 Dec 2026
+
+The sponsor was changed to send through channel accounts with a fee bump, keep its state in
+SQLite, serve HTTP through Hono, read the caller behind a proxy and record the transactions
+of each proposal. The app's reads moved to TanStack Query. Run against the official
+deployment with a separate sponsor instance on port 8797 (account
+`GBWYOVMYX2WDYWD7NEKZLFSJGM33225MPWS2W5746WK7FRBN5CIINAKZ`, 4 channels), driven by a script
+that signs with five funded test keys:
+
+| Step | Observed | Transaction |
+|---|---|---|
+| Two assemblies created at the same moment | Both confirmed, one after the other (ledgers 6413136, 6413137) | `71038ef224577538297005d8947d6e60ee4c4ff0d16d2155ddabe869fd47e5bd`, `c58c74b8dfed6f97b294ece2ee0691abf8f14d57bdc6c94dc77c46b15d396316` |
+| Two proposals in one assembly at the same moment | Both confirmed, one after the other (ledgers 6413139, 6413140) | `dc863cdb4e7b96f7322fd09ed8086772da3c112d207c82937a1420091f57f931`, `6fea74be693c7095edecf38b42b48c364879886c368b9dae08b047de7b8a8abd` |
+| Five members vote on one proposal at the same moment | All five confirmed in 9.4 s: four in ledger 6413142, one in 6413143 | first of them `ee577e770b4c2b873aa6161fd220f83b3b75b1848ba1070687245bfb972d3833` |
+| The same vote sent twice at the same moment | One confirmed; the other refused before sending, `SIMULATION_FAILED`, contract error 4216 | `fd8a17573fa9032731ac31459827738e3c6f299eb1ea4cb09a96ae428dab12fb` |
+| Queue, then execute a membership change | Confirmed; the assembly has six members | `4e4ada2abe1beb5bb76d72db609be563af564715e6687eec4ab092f8d9d99d9d`, `50f5260647c20e20265d456c569b6a5af4e8e1e9113240aba6e6bcdf15830994` |
+
+- The hashes the sponsor returned, the hashes in the node's events and the hashes the
+  sponsor recorded (`GET /v1/assemblies/<governor>/transactions`) were the same.
+- Accounting, both runs of the script together: the service counted 14,799,740 stroops
+  for 18 transactions and the sponsor account paid 14,841,076 in fees. The difference,
+  41,336 stroops, is taken to be the four failed votes of the first run described below,
+  which were not counted; it was not measured separately.
+- A first run of the same script, before votes were offered three times the simulated
+  resource fee, had four of the five simultaneous votes fail on chain. It also showed that
+  a transaction failing on chain was reported as `SPONSOR_UNAVAILABLE` and not counted
+  (an error while reading its diagnostic events). Both are fixed and covered by tests.
+- In a browser against that instance: the assembly page and the proposal page loaded with
+  the tally (5 of 5), the state "Applied" and the links to both transactions, with no
+  console errors.
+- The local sponsor data (`sponsor/data/state.json`, 87 logged transactions, 7
+  invitations) was read into `sponsor.sqlite` on the first start; the counts and the total
+  spent were compared and are equal.
+
+Not run after these changes: the browser tests against testnet (`e2e/lab.spec.ts`), the
+passkey flow, and `pnpm demo` (it does not use the sponsor).
+
 ### Full flow after the review fixes, official deployment (20:03 to 20:12)
 
 Both runs: `app/e2e/flow.spec.ts`, headless Chromium, 390×844, factory
@@ -358,9 +395,9 @@ sponsored transactions cost about 1.6 XLM at 19:32 and about 0.35 to 0.67 XLM at
 - Live demo URL: none; nothing is deployed. Showcase addresses are in
   `deployments/testnet.json`.
 - Physical phone: not run. Virtual authenticator only.
-- Technologies: React 19, Vite 7, TypeScript, react-router 7, `@stellar/stellar-sdk`
-  17.4.0, `smart-account-kit` 0.11.1, Playwright 1.66 for browser tests. Sponsor: Node 22,
-  no framework.
+- Technologies: React 19, Vite 7, TypeScript, react-router 7, TanStack Query 5,
+  `@stellar/stellar-sdk` 17.4.0, `smart-account-kit` 0.11.1, Playwright 1.66 for browser
+  tests. Sponsor: Node 22, Hono 5, SQLite through `node:sqlite`.
 - Sponsor: `GET /v1/spend` and `GET /v1/spend/<governor>` (local:
   `http://localhost:8787`); policy at `GET /v1/policy`. Refusal tests:
   `pnpm --filter sponsor test`.

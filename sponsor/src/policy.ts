@@ -7,6 +7,23 @@ import { refuse } from './types.ts';
 export const MEMBER_FUNCTIONS = ['propose_payment', 'propose_add_member', 'propose_remove_member', 'cast_vote'];
 /** Functions of an assembly's governor that anyone may trigger once the rules allow it. */
 export const OPEN_FUNCTIONS = ['queue', 'execute'];
+/**
+ * Functions that different members can have on their way at the same time. A vote writes
+ * only the tally of its proposal and the voter's own mark, so two votes never need each
+ * other's result. Every other call changes something the next one of that contract is built
+ * on (the proposal counter, a proposal's state, the member list): sent together, the later
+ * one would be prepared against data that is gone by the time it runs, and fail on chain.
+ */
+export const PARALLEL_FUNCTIONS = ['cast_vote'];
+/**
+ * The resource fee offered for those functions, as a multiple of what the simulation asked.
+ * The storage rent a vote pays depends on the votes that land just before it: measured on
+ * testnet, about 1.6 times the simulated rent when another vote on the same proposal is in
+ * the same ledger, and the transaction fails if the fee does not cover it. What is offered
+ * and not used is refunded, so the margin costs nothing; the caps are checked against the
+ * full offer and settled with what was charged.
+ */
+export const PARALLEL_RESOURCE_FEE_MARGIN = 3n;
 /** Functions of the factory that create a new assembly. */
 export const FACTORY_FUNCTIONS = ['create_assembly'];
 
@@ -157,13 +174,7 @@ function evaluateCreate(
 
   if (invitationToken !== undefined) {
     const tokenHash = hashToken(invitationToken);
-    const invitation = store.getInvitation(tokenHash);
-    if (!invitation) refuse('INVITATION_INVALID', 'This invitation does not exist.');
-    if (new Date(invitation.expiresAt) <= now) refuse('INVITATION_INVALID', 'This invitation has expired.');
-    const alreadyUsedByThis = invitation.usedBy.includes(decoded.newAddress);
-    if (!alreadyUsedByThis && invitation.usedBy.length >= invitation.maxUses) {
-      refuse('INVITATION_INVALID', 'This invitation has been used up.');
-    }
+    const invitation = assertInvitationRoom(store, tokenHash, decoded.newAddress, now);
     assertBudgetRoom(store, config, invitation.assembly, now);
     return {
       assembly: invitation.assembly,
@@ -230,5 +241,65 @@ function assertOnboardingRoom(store: Store, config: PolicyConfig, now: Date) {
     refuse('ONBOARDING_CAP', 'The daily allowance for new accounts and new assemblies is used up. Try again tomorrow.', {
       detail: { used, limit: config.limits.onboardingPerDay },
     });
+  }
+}
+
+function assertInvitationRoom(store: Store, tokenHash: string, address: string, now: Date) {
+  const invitation = store.getInvitation(tokenHash);
+  if (!invitation) refuse('INVITATION_INVALID', 'This invitation does not exist.');
+  if (new Date(invitation.expiresAt) <= now) refuse('INVITATION_INVALID', 'This invitation has expired.');
+  if (!invitation.usedBy.includes(address) && invitation.usedBy.length >= invitation.maxUses) {
+    refuse('INVITATION_INVALID', 'This invitation has been used up.');
+  }
+  return invitation;
+}
+
+/** What `commit` took, so it can be given back if the transaction is never charged. */
+export interface Hold {
+  charge: Charge;
+  feeStroops: bigint;
+  /** False when the address had already used the invitation before this operation. */
+  tookInvitationUse: boolean;
+}
+
+/**
+ * Check every cap again and take the room in one step. Several requests are handled at the
+ * same time, and `evaluate` waits on the network between its checks and this point, so only
+ * what is checked here, with nothing awaited in between, is guaranteed to hold.
+ */
+export function commit(charge: Charge, feeStroops: bigint, deps: { config: PolicyConfig; store: Store; now: Date }): Hold {
+  const { config, store, now } = deps;
+  return store.transaction(() => {
+    if (charge.member) assertDailyRoom(store, config, charge.assembly, charge.member, now);
+    if (charge.onboarding) assertOnboardingRoom(store, config, now);
+    if (charge.invitationHash && charge.createdAddress) assertInvitationRoom(store, charge.invitationHash, charge.createdAddress, now);
+    assertBudgetRoom(store, config, charge.assembly, now, feeStroops);
+
+    store.reserve(charge.assembly, feeStroops, now);
+    if (charge.member) store.countMemberOp(charge.assembly, charge.member, now);
+    if (charge.onboarding) store.countOnboarding(now);
+    const tookInvitationUse =
+      charge.invitationHash && charge.createdAddress ? store.markInvitationUsed(charge.invitationHash, charge.createdAddress) : false;
+    return { charge, feeStroops, tookInvitationUse };
+  });
+}
+
+/** Give back everything `commit` took: the transaction was not sent, so nothing was spent. */
+export function release(hold: Hold, deps: { store: Store; now: Date }) {
+  const { store, now } = deps;
+  const { charge } = hold;
+  store.transaction(() => {
+    store.settle(charge.assembly, hold.feeStroops, 0n, now);
+    if (charge.member) store.uncountMemberOp(charge.assembly, charge.member, now);
+    if (charge.onboarding) store.countOnboarding(now, -1);
+    releaseInvitationUse(hold, store);
+  });
+}
+
+/** An account that was not created has not used its invitation. */
+export function releaseInvitationUse(hold: Hold, store: Store) {
+  const { charge } = hold;
+  if (hold.tookInvitationUse && charge.invitationHash && charge.createdAddress) {
+    store.unmarkInvitationUsed(charge.invitationHash, charge.createdAddress);
   }
 }

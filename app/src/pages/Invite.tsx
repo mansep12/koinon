@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
@@ -8,8 +9,8 @@ import { CopyButton, Notice, Skeleton } from '../components/bits';
 import { useI18n } from '../i18n';
 import { formatDate } from '../lib/format';
 import { type Invitation, invitationUrl, invites } from '../lib/invites';
+import { queries } from '../lib/queries';
 import { useAssembly } from '../lib/useAssembly';
-import { useAsync } from '../lib/useAsync';
 import { useSession } from '../wallet/session';
 
 export default function Invite() {
@@ -17,10 +18,7 @@ export default function Invite() {
   const { t, lang, explain } = useI18n();
   const { signer, ready } = useSession();
   const base = useAssembly(governor, 0);
-  const member = useAsync(
-    () => (signer ? chain.isMember(governor, signer.address) : Promise.resolve(false)),
-    [governor, signer?.address],
-  );
+  const member = useQuery(queries.isMember(governor, signer?.address));
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,7 +59,7 @@ export default function Invite() {
         <p>{t('invite.intro')}</p>
       </div>
 
-      {!ready || member.loading ? (
+      {!ready || member.isLoading ? (
         <Skeleton />
       ) : !member.data ? (
         <Notice kind="info">{t('invite.needMember')}</Notice>

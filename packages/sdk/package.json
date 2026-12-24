@@ -5,7 +5,7 @@
   "type": "module",
   "description": "TypeScript client for the community treasury contracts: typed reads over Stellar RPC, write operations that do not assume who signs, typed errors.",
   "license": "MIT",
-  "engines": { "node": ">=22.12" },
+  "engines": { "node": ">=22.13" },
   "exports": {
     ".": "./src/index.ts"
   },
