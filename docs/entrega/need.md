@@ -1,7 +1,8 @@
 # Need: is the problem real?
 
 Status of this file: research notes for the README and the submission. Every figure has a
-source, a date and a class. All links were opened on 22 Dec 2026.
+source, a date and a class. All links were opened on 22 Dec 2026; those in sections 4.1 to
+4.4 and the last three rows of section 5 were opened on 24 Dec 2026.
 
 Classes used:
 
@@ -35,6 +36,10 @@ described by role and place.
 5. What we could not find: any national statistic on how often community funds are
    misused, or on how many organisations keep cash or use a director's personal account.
    The case list in section 4 is evidence that the failure mode exists. It is not a rate.
+6. A second search on 24 Dec 2026 added fifteen rows of cases in nine regions (section
+   4.1), one audit that is clearly about small organisations (section 4.2) and the
+   evidence that cuts the other way (section 4.4): none of the new cases has ended in a
+   conviction, one ended in acquittal, and rural water committees barely appear.
 
 ## 2. How many organisations exist in Chile
 
@@ -160,7 +165,100 @@ payment. That is the gap the product addresses: the payment itself requires a re
 vote of the members.
 
 What the cases do not show: how frequent this is. We found no conviction or formal charge
-involving a rural water committee treasurer, and no case in a small cooperative.
+involving a rural water committee treasurer. The only cooperative case is the housing
+cooperative in section 4.1, row 5, whose trial outcome we could not find.
+
+### 4.1 More cases, found on 24 Dec 2026
+
+Same rules: role and place only, amounts as the source prints them, status in the
+source's own terms. A complaint (denuncia, querella) or a charge (formalización) is not a
+conviction. Rows marked † were opened a second time to confirm the figures. Every row is
+PRESS except row 5, which is the court's own press office (OFFICIAL).
+
+| # | Where and what kind of organisation | What the source reports | Amount (CLP) | Status | Date | Source |
+|---|---|---|---|---|---|---|
+| 1 | Palmilla, O'Higgins. Housing committee, 56 families † | Families saved to buy land; bank statements cited in the report show a large withdrawal from the committee's account. The president says the money is in a bank instrument | more than 700 million entrusted; 544 million withdrawn according to the statements | **Querella** filed April 2024; no charge reported | 15 Jul 2024 | [Meganoticias](https://www.meganoticias.cl/nacional/452933-estafa-terrenos-palmilla-dirigenta-se-quedo-con-ahorros-brk-15-07-2024.html) |
+| 2 | Pucón, La Araucanía. Housing committee, more than 160 families † | Each family paid a contribution for a project that did not go ahead. The court found the committee's records inconsistent: neither the number of members nor the total received was clear | between 148 million and about 170 million contributed | **Acquitted**, unanimously, by the oral criminal court of Villarrica | 4 Dec 2025 | [El Desconcierto](https://eldesconcierto.cl/2025/12/04/la-historia-de-160-familias-que-dieron-170-millones-a-proyecto-habitacional-que-no-prospero-y-que-juicio-termino-sin-condenas) |
+| 3 | Río Bueno, Los Ríos. Housing committee | The president and an external adviser were arrested; about twenty people affected | not stated | **Charged** with repeated fraud | 12 Dec 2024 | [BioBioChile](https://www.biobiochile.cl/noticias/nacional/region-de-los-rios/2024/12/12/al-menos-20-personas-afectadas-por-estafas-en-comite-de-vivienda-en-rio-bueno-hay-dos-detenidos.shtml) |
+| 4 | Arica. Committee of families without housing | The assembly expelled a former treasurer (20 of 29 present) for not rendering accounts or handing over the financial papers. The appeals court rejected her challenge | not stated | **Expulsion upheld**; no criminal case mentioned | 26 Jun 2026 | [El Desconcierto](https://eldesconcierto.cl/actualidad/expulsaron-extesorera-comite-vivienda-no-rendir-cuentas-corte-mantuvo-su-exclusion-postulacion-al-subsidio-n5459970) |
+| 5 | Arica. Housing cooperative of camp residents | Members paid an enrolment fee and a monthly fee of 36,000; according to the prosecution the organiser withdrew funds without their knowledge between 2012 and 2016. 936 witnesses were summoned | close to 400 million | **At trial** from 16 Jun 2023; verdict not found | 16 Jun 2023 | [Poder Judicial](https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/94049) |
+| 6 | Vicuña, Coquimbo. Parent association of a school | The person in charge of the funds allegedly did not return them; it came to light when the savings book was checked | about 5,576,575 | **Charged** with misappropriation | 10 Mar 2023 | [El Observatodo](https://www.elobservatodo.cl/noticia/sociedad/apoderada-tesorera-fue-imputada-por-apropiacion-indebida-de-fondos-de-un-curso-en-v) |
+| 7 | Los Lagos, Los Ríos. Parents of a final-year class, about 40 families | Money raised over years through raffles and sales; the treasurer stopped giving records and did not attend the meeting where she was to account | about 4,700,000 | **Under investigation** by the prosecutor's office | 27 Oct 2025 | [El Desconcierto](https://eldesconcierto.cl/2025/10/27/la-historia-del-curso-que-perdio-su-gala-su-paseo-y-sus-recuerdos-tesorera-desaparecio-con-47-millones-y-fiscalia-investiga) |
+| 8 | Punta Arenas, Olmué, Pirque and Quilpué. Four more class funds | In each, parents say the class treasurer spent or did not pay the money collected for the graduation | 2 million; 3,900,000; 8,040,069; about 7 million | One **charged** (Punta Arenas); the others are public accusations or a police report | Dec 2022 to Dec 2026 | [La Prensa Austral](https://laprensaaustral.cl/2024/09/13/ex-tesorera-fue-detenida-y-formalizada-por-quedarse-con-platas-de-cena-de-licenciatura/), [T13](https://www.t13.cl/noticia/nacional/tesorera-curso-olmue-confeso-gasto-3-9-millones-gala-otra-apoderada-tuvo-pagar-11-12-2026), [24 Horas](https://www.24horas.cl/actualidad/nacional/estoy-muy-arrepentida-tesorera-acusada-de-quedarse-con-8-millones-pirque), [BioBioChile](https://www.biobiochile.cl/noticias/nacional/region-de-valparaiso/2022/12/04/es-indignante-denuncian-a-apoderada-por-robar-dinero-destinado-a-fiesta-de-graduacion-en-quilpue.shtml) |
+| 9 | Angol, La Araucanía. Neighbourhood council | The current board reported the previous president over funds not duly justified | about 7,200,000 | **Complaint** to the police; described as alleged | 27 Jul 2025 | [Las Noticias de Malleco](https://lasnoticiasdemalleco.cl/sucesos/angol-denuncian-presunta-apropiacion-indebida-de-fondos-de-junta-de-vecinos-el-vergel/) |
+| 10 | Coltauco, O'Higgins. Rural water committee | The treasurer resigned saying that for three months he received no payment statements and no information on the committee's bank accounts; members asked for an external audit. The municipality says the subsidy was fully accounted for | 45 million (the municipal transfer in question) | **Allegation**, contested; external audit requested | 16 Mar 2026 | [El Rancagüino](https://www.elrancaguino.cl/2026/03/16/millonarias-inversiones-y-fallas-persistentes-vecinos-de-coltauco-denuncian-irregularidades-en-planta-de-tratamiento-de-agua/) |
+| 11 | Caldera, Atacama. Union of independent fishers † | The assembly expelled the treasurer over money missing under her custody. The appeals court rejected her challenge and said it could not establish whether the facts were true | 16,500,000 | **Expulsion upheld**; no criminal investigation mentioned | 14 Jan 2026 | [El Desconcierto](https://eldesconcierto.cl/2026/01/14/tesorera-fue-expulsada-de-sindicato-tras-denuncia-por-robo-de-165-millones-e-intento-apelar-corte-avalo-despido) |
+| 12 | Coquimbo. Union of municipal fee-contract workers | Members saved 5,000 a month into an account with two holders. The treasurer denies the accusation and says a smaller sum is missing | 17,908,000 expected; 711 found | **Complaint** to the police | 27 Dec 2022 | [BioBioChile](https://www.biobiochile.cl/noticias/nacional/region-de-coquimbo/2022/12/27/sindicato-de-municipio-de-coquimbo-acusa-que-tesorera-se-quedo-con-mas-de-17-millones.shtml) |
+| 13 | La Araucanía. Staff association of a university † | A new board took office, members demanded an audit and it showed a possible shortfall, mostly members' dues. Membership fell from 700 to about 500 | close to 200 million | **Querella** against two former presidents and a former treasurer | 13 May 2026 | [BioBioChile](https://www.biobiochile.cl/noticias/nacional/region-de-la-araucania/2026/05/13/funcionarios-de-la-ufro-se-querellan-contra-directiva-anterior-por-posible-desfalco-de-200-millones.shtml) |
+| 14 | National confederation of health workers | The confederation says its former treasurer withdrew money by cheque and transfer without backing over eight months and refused to hand over the accounts to his successor | 230,474,566 | **Querella** admitted by a Santiago court | 6 Jun 2025 | [BioBioChile](https://www.biobiochile.cl/especial/bbcl-investiga/noticias/articulos/2025/06/06/230-millones-desaparecidos-confederacion-de-trabajadores-de-salud-apunta-a-ex-tesorero-por-desfalco.shtml) |
+| 15 | Punta Arenas, Magallanes. Association of paramedic staff | The former treasurer was charged over a ten-month period | 3,301,550 | **Charged** with misappropriation | 24 Dec 2021 | [La Prensa Austral](https://laprensaaustral.cl/2021/12/24/por-apropiacion-indebida-de-fondos-formalizaron-a-ex-tesorera-de-asociacion-de-tecnicos-paramedicos/) |
+
+Row 14 is a national body, not a small one; it is here because the mechanism is the same.
+Update to case 3 of the first table (Concepción parent association): the hearing to charge
+the former president, over more than 120 million, was suspended on 25 Nov 2026 and moved
+to 30 Dec 2026
+([BioBioChile](https://www.biobiochile.cl/noticias/nacional/region-del-bio-bio/2026/11/25/suspenden-formalizacion-de-mujer-que-se-habria-quedado-con-120-millones-del-centro-de-padres-del-ihc.shtml)).
+
+Left out on purpose: two cases in Tarapacá where an impostor sold places in housing
+committees (a vote before each payment would not have helped, because the victims paid
+the impostor directly), one large union case investigated as organised crime, one large
+municipally funded union of neighbourhood councils, and two cases with no date or no
+complaint filed.
+
+### 4.2 Figures from audits and official statistics
+
+| Figure | What it covers, and what it does not | Class | Date | Source |
+|---|---|---|---|---|
+| 32 of 66 audited initiatives had no record that the activity took place; 87,390,000 in projects with no account rendered; 69,590,704 pending † | Contraloría Regional de Tarapacá, report 510 of 2025, on initiatives the regional government financed through transfers to civil-society organisations. The only audit we found that is clearly about small organisations. It is about public money they received, not their members' own money | OFFICIAL, through PRESS | 4 Feb 2026 | [El Mostrador](https://www.elmostrador.cl/noticias/pais/2026/02/04/contraloria-revela-millonarias-irregularidades-en-proyectos-financiados-por-el-gore-de-tarapaca/) |
+| 3.2% of closed economic-crime cases ended in a conviction in 2018; 64% were shelved; 13,877 misappropriation cases entered | The prosecution service's 2018 bulletin, as cited by the press. All victims, not only organisations. It supports one point: a criminal complaint rarely ends in a sentence | OFFICIAL, second-hand | 25 Jan 2019 | [El Desconcierto](https://eldesconcierto.cl/2019/01/25/la-impunidad-manda-en-delitos-de-cuello-y-corbata-el-64-de-las-causas-se-archivaron-en-2018) |
+| Only 75% of rural water systems cover operation, maintenance and minor repairs; most committees lack the yearly plan their statutes require | Budget Office evaluation of the rural water programme. From 2015, and about management capacity, not about missing money | OFFICIAL | 2015 | [DIPRES](https://www.dipres.gob.cl/597/articles-141243_informe_final.pdf) |
+
+Two larger Contraloría figures were found and are **not** used: 316,575 million in
+accountability deficiencies across the whole State (April 2024 to March 2025), and
+17,965 million not accounted for in one municipality's subsidies to private entities.
+Neither is broken down by type of recipient, so neither can be presented as money of
+community organisations.
+
+### 4.3 What a court, a bill and a Senate debate say
+
+- **A court.** In acquitting in the Pucón case (4.1, row 2), the court pointed to the
+  disorder in the committee's accounts: neither the number of members nor the total
+  received was clear from its records.
+- **A bill.** A bill stamped 14 Sep 2021 states that community organisations are governed
+  by civil rules, so oversight bodies lack the powers to analyse their accounts, and
+  lists neighbourhood councils, housing committees, sports clubs, parent associations and
+  rural water committees. It proposes that those receiving more than a set amount of
+  public money account for it under Contraloría oversight. We did not check its current
+  status. [Text](https://www.diarioconstitucional.cl/wp-content/uploads/2023/10/14594-boletin-muni.pdf).
+- **A debate.** In a Senate committee on rural water, on 16 Apr 2026, one senator said
+  that in badly run committees the money is taken, without giving data; another senator
+  rejected the claim and told him to report it to the courts. The perception exists in
+  Congress and it is disputed.
+  [Report](https://eldesconcierto.cl/actualidad/el-cruce-senadores-cicardini-y-urrutia-sesion-agua-potable-rural-republicano-dijo-que-apr-se-roban-la-plata-n5458118).
+
+### 4.4 Evidence against "real and frequent"
+
+1. **No conviction among the cases of 4.1.** One ended in acquittal. Most are complaints
+   or early charges, and several are denied by the accused.
+2. **Rural water committees barely appear.** Many searches found one recent case, which
+   the municipality contests. The official evidence on these committees is about weak
+   management, not about missing money.
+3. **The large audit totals are not about small organisations** (see 4.2).
+4. **Participation is low.** Columns citing the Casen 2022 survey put participation in
+   neighbourhood councils at 6.5% of people
+   ([El Mostrador](https://www.elmostrador.cl/noticias/opinion/columnas/2023/08/04/retomar-la-reforma-de-la-ley-de-juntas-de-vecinos-y-organizaciones-comunitarias/));
+   we did not open the survey tables.
+5. **Selection bias.** News reports the cases that went wrong. Nothing here allows a rate.
+   "Frequent" rests on the spread across nine regions and five kinds of organisation
+   between 2021 and 2026.
+6. **The product would not have stopped every case.** Where the members never had the
+   money in a common account, or paid an outsider directly, a vote before each payment
+   changes nothing.
+
+What the new cases add to the first table: in rows 2, 4, 11 and 13 the dispute could not
+be settled, or was found late, because the records were poor or were held by one person.
+A register that the members can read, and that no officer can edit, addresses that even
+where no money is missing.
 
 ## 5. Latin America
 
@@ -172,8 +270,13 @@ Only figures with a source we could open. Treat all three as orders of magnitude
 | Latin America and the Caribbean: community water and sanitation organisations | more than 180,000, serving more than 80 million rural people | 2022 | [UNESCO, regional hydrology programme](https://agua.org.mx/wp-content/uploads/2022/12/Ocsas-en-America-Latina-y-el-caribe-UNESCO.pdf) (copy hosted by agua.org.mx) | ESTIMATE | Other bodies quote lower figures that we could not open |
 | Latin America and the Caribbean: cooperatives | more than 108,000, about 28,000 of them rural or agricultural | page dated 16 Jun 2025 | [FAO regional office](https://www.fao.org/americas/priorities/cooperativas-y-asociatividad/es) | THIRD-PARTY | The page's member count is ambiguous and is not used here |
 
-Not found: any reliable regional count of neighbourhood associations, and any regional
-figure on misuse of community funds.
+| Honduras: a community water and sanitation board in Tegucigalpa | The national audit court found no controls over subscribers' payments, expenses not authorised by president and treasurer, and the only active bank account in the names of two individuals. It found no State funds involved and quantified no loss | 2021 to 2023 | [Tribunal Superior de Cuentas, report 07-2023](https://www.tsc.gob.hn/wp-content/uploads/07-2023-DPC-DCSD.pdf) | OFFICIAL | One board |
+| El Salvador: a school governing council | Its president and treasurer were **convicted**, 12 years each, over ministry transfers of USD 159,133.24 for 2018 to 2021 | 5 Mar 2026 | [Diario El Mundo](https://diario.elmundo.sv/nacionales/dos-exdirectivas-escolares-condenadas-a-12-anos-de-carcel-por-apropiarse-de-159000-destinados-a-escuela-en-nahuizalco) | PRESS | Public money, not members' dues |
+| Peru: class funds held by a parent | A public defender of the justice ministry said that a treasurer who keeps collected money commits a crime, and recommended joint accounts, periodic reports and not letting one person handle the cash | 22 Dec 2025 | [El Peruano](https://elperuano.pe/noticia/285598-tesoreros-que-se-apropian-de-dinero-recaudado-incurren-en-el-delito-de-apropiacion-ilicita) | OFFICIAL | Guidance, not a statistic |
+
+Not found: any reliable regional count of neighbourhood associations, any regional
+figure on misuse of community funds, and any well-sourced case in a Colombian community
+action board.
 
 ## 6. The two figures recommended for the README
 
@@ -198,6 +301,11 @@ funds that had been deposited in the council's own account.
 - Official stock of neighbourhood councils: only incomplete municipal self-reports.
 - Casen 2022 or later participation tables: only press citations.
 - Final outcomes of cases 2, 3, 6 and 7; appeal status of case 1.
+- The current status of every pending case in section 4.1, and the verdict of row 5.
+- Sanction or intervention figures of the cooperatives department: none found.
+- Any survey of trust in neighbourhood leaders: none found.
+- The Casen, PNUD and ELSOC figures on participation come from opinion columns, not from
+  the survey tables.
 - Demand: nobody from a real organisation has been interviewed. Section 6 shows that the
   organisations and the failure mode exist; it does not show that they would adopt this
   product.

@@ -118,8 +118,19 @@ In 2023 the control office of one municipality reported CLP 300,548,162 in overd
 accounts across about 40 organisations
 ([report](https://www.biobiochile.cl/noticias/nacional/region-del-bio-bio/2023/09/09/lota-ofician-a-contraloria-por-300-millones-sin-rendicion-entregados-por-municipio-a-organizaciones.shtml)).
 
-We found no national statistic on how often this happens, and we have not interviewed any
-organisation. More cases, all figures and their limits: [`docs/entrega/need.md`](docs/entrega/need.md).
+A 2025 audit by the Contraloría of 66 initiatives that one regional government financed
+through transfers to civil-society organisations found 32 with no record that the activity
+took place
+([report](https://www.elmostrador.cl/noticias/pais/2026/02/04/contraloria-revela-millonarias-irregularidades-en-proyectos-financiados-por-el-gore-de-tarapaca/)).
+And in December 2025 a court acquitted the two people accused over the funds of a housing
+committee of more than 160 families, and pointed to the disorder in the committee's own
+accounts
+([report](https://eldesconcierto.cl/2025/12/04/la-historia-de-160-familias-que-dieron-170-millones-a-proyecto-habitacional-que-no-prospero-y-que-juicio-termino-sin-condenas)).
+
+The evidence has limits. We found no national statistic on how often this happens, most of
+the cases we list are complaints or charges and not convictions, rural water committees
+barely appear among them, and we have not interviewed any organisation. All cases, figures
+and the evidence against: [`docs/entrega/need.md`](docs/entrega/need.md).
 
 ## How it works
 
